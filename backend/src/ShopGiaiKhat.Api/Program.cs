@@ -8,8 +8,10 @@ using Microsoft.OpenApi.Models;
 using ShopGiaiKhat.Api.Configurations;
 using ShopGiaiKhat.Api.Data;
 using ShopGiaiKhat.Api.Data.Seed;
+using ShopGiaiKhat.Api.Helpers;
 using ShopGiaiKhat.Api.Middleware;
 using ShopGiaiKhat.Api.Services.Auth;
+using ShopGiaiKhat.Api.Services.Catalog;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -82,7 +84,9 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddSingleton<SafeFileStorage>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IProductService, ProductService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
