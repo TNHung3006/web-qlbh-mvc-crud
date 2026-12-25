@@ -40,6 +40,11 @@ public sealed class UsersController : ControllerBase
 
         if (role.HasValue)
         {
+            if (!Enum.IsDefined(role.Value))
+            {
+                throw new BusinessRuleException("Vai trò lọc không hợp lệ.");
+            }
+
             if (role.Value == UserRole.Customer)
             {
                 return Ok(ApiResponse<PagedResult<StaffListItemDto>>.Ok(
@@ -100,9 +105,9 @@ public sealed class UsersController : ControllerBase
         [FromBody] CreateStaffRequest request,
         CancellationToken cancellationToken = default)
     {
-        if (request.Role == UserRole.Customer)
+        if (!Enum.IsDefined(request.Role) || request.Role == UserRole.Customer)
         {
-            throw new BusinessRuleException("Không thể tạo tài khoản Customer qua API quản lý nhân viên.");
+            throw new BusinessRuleException("Vai trò nhân viên không hợp lệ.");
         }
 
         var username = request.Username.Trim();
@@ -151,7 +156,7 @@ public sealed class UsersController : ControllerBase
         [FromBody] UpdateStaffRequest request,
         CancellationToken cancellationToken = default)
     {
-        if (request.Role == UserRole.Customer)
+        if (!Enum.IsDefined(request.Role) || request.Role == UserRole.Customer)
         {
             throw new BusinessRuleException("Vai trò nhân viên không hợp lệ.");
         }
@@ -188,6 +193,7 @@ public sealed class UsersController : ControllerBase
         await EnsureWardExistsAsync(request.WardId, cancellationToken);
 
         var now = DateTime.UtcNow;
+        var roleChanged = staff.Role != request.Role;
         staff.FullName = request.FullName.Trim();
         staff.Phone = request.Phone.Trim();
         staff.Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
@@ -197,7 +203,7 @@ public sealed class UsersController : ControllerBase
         staff.IsActive = request.IsActive;
         staff.UpdatedAt = now;
 
-        var shouldRevokeTokens = !request.IsActive;
+        var shouldRevokeTokens = !request.IsActive || roleChanged;
         if (!string.IsNullOrWhiteSpace(request.NewPassword))
         {
             staff.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword, BcryptWorkFactor);

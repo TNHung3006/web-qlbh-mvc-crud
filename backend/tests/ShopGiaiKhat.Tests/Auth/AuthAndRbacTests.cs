@@ -157,6 +157,12 @@ public class AuthAndRbacTests : IClassFixture<CustomWebApplicationFactory>
             refreshToken = oldRefreshToken
         });
         bodyReuseResp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // Reuse detection must also have revoked the rotated newRefreshToken
+        var newTokenReuseRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/refresh");
+        newTokenReuseRequest.Headers.Add("Cookie", $"{AuthTestHelper.RefreshTokenCookieName}={Uri.EscapeDataString(newRefreshToken!)}");
+        var newTokenResp = await attackerClient.SendAsync(newTokenReuseRequest);
+        newTokenResp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -169,6 +175,19 @@ public class AuthAndRbacTests : IClassFixture<CustomWebApplicationFactory>
 
         var logoutResp = await AuthTestHelper.LogoutAsync(client);
         logoutResp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var clearedAccessCookie = AuthTestHelper.GetSetCookieHeader(logoutResp, AuthTestHelper.AccessTokenCookieName);
+        var clearedRefreshCookie = AuthTestHelper.GetSetCookieHeader(logoutResp, AuthTestHelper.RefreshTokenCookieName);
+
+        clearedAccessCookie.Should().NotBeNullOrWhiteSpace();
+        clearedAccessCookie!.Should().StartWith($"{AuthTestHelper.AccessTokenCookieName}=;");
+        clearedAccessCookie!.ToLowerInvariant().Should().Contain("expires=thu, 01 jan 1970");
+        clearedAccessCookie!.ToLowerInvariant().Should().Contain("path=/");
+
+        clearedRefreshCookie.Should().NotBeNullOrWhiteSpace();
+        clearedRefreshCookie!.Should().StartWith($"{AuthTestHelper.RefreshTokenCookieName}=;");
+        clearedRefreshCookie!.ToLowerInvariant().Should().Contain("expires=thu, 01 jan 1970");
+        clearedRefreshCookie!.ToLowerInvariant().Should().Contain("path=/api/v1/auth");
 
         // Verify refresh token can no longer be used
         using var freshClient = _factory.CreateClient(new()
@@ -300,6 +319,12 @@ public class AuthAndRbacTests : IClassFixture<CustomWebApplicationFactory>
         await AuthTestHelper.LoginAsAsync(customerClient, "khach1", "Customer@123");
         (await customerClient.GetAsync("/api/v1/admin/staff")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await customerClient.GetAsync("/api/v1/admin/customers")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // Warehouse -> 403 on both staff & customers
+        using var warehouseClient = CreateClientWithCookies();
+        await AuthTestHelper.LoginAsAsync(warehouseClient, "kho1", "Staff@123");
+        (await warehouseClient.GetAsync("/api/v1/admin/staff")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await warehouseClient.GetAsync("/api/v1/admin/customers")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         // Cashier -> 403 on staff, 200 on customers
         using var cashierClient = CreateClientWithCookies();

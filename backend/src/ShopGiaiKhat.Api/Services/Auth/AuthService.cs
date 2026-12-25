@@ -108,6 +108,7 @@ public sealed class AuthService : IAuthService
         var now = DateTime.UtcNow;
 
         var storedToken = await _db.RefreshTokens
+            .AsNoTracking()
             .IgnoreQueryFilters()
             .Include(rt => rt.User)
                 .ThenInclude(u => u.Ward)
@@ -119,29 +120,46 @@ public sealed class AuthService : IAuthService
             throw new UnauthorizedAccessException(InvalidRefreshTokenMessage);
         }
 
-        if (storedToken.RevokedAt.HasValue)
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        var updated = await _db.RefreshTokens
+            .Where(rt => rt.Id == storedToken.Id && rt.RevokedAt == null && rt.ExpiresAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.RevokedAt, now), cancellationToken);
+
+        if (updated == 0)
         {
-            // Reuse of a revoked token detected: revoke all active sessions for this user.
-            await RevokeAllUserRefreshTokensAsync(storedToken.UserId, now, cancellationToken);
-            await _db.SaveChangesAsync(cancellationToken);
+            var isRevoked = storedToken.RevokedAt.HasValue ||
+                            await _db.RefreshTokens
+                                .AsNoTracking()
+                                .AnyAsync(rt => rt.Id == storedToken.Id && rt.RevokedAt != null, cancellationToken);
+
+            if (isRevoked)
+            {
+                // Reuse of a revoked token detected: revoke all active sessions for this user.
+                await _db.RefreshTokens
+                    .Where(rt => rt.UserId == storedToken.UserId && rt.RevokedAt == null)
+                    .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.RevokedAt, now), cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            else
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+
             throw new UnauthorizedAccessException(InvalidRefreshTokenMessage);
         }
 
-        if (storedToken.ExpiresAt <= now ||
-            storedToken.User is null ||
-            storedToken.User.IsDeleted ||
-            !storedToken.User.IsActive)
+        if (storedToken.User is null || storedToken.User.IsDeleted || !storedToken.User.IsActive)
         {
-            storedToken.RevokedAt = now;
-            await _db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             throw new UnauthorizedAccessException(InvalidRefreshTokenMessage);
         }
 
-        storedToken.RevokedAt = now;
         var (accessToken, accessExpiresAt) = GenerateAccessToken(storedToken.User, now);
         var (newRawRefreshToken, refreshExpiresAt) = CreateAndAddRefreshToken(storedToken.UserId, now);
 
         await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return new AuthTokensResult
         {
