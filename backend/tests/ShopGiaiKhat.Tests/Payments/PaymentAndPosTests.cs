@@ -436,6 +436,62 @@ public class PaymentAndPosTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Vnpay_MissingTransactionStatus_OrMissingTmnCode_Returns400_WithoutCancellingOrder()
+    {
+        var (productId, wardId) = await SeedProductAsync(_factory.Services, 90_000m, null, 50_000m, 10);
+
+        using var customerClient = _factory.CreateClient();
+        await AuthTestHelper.LoginAsAsync(customerClient, "khach1", "Customer@123");
+        var (orderId, orderCode, totalAmount) = await CreateOnlineOrderAsync(customerClient, productId, wardId, 1, "VNPay");
+
+        var helper = CreateVnpayHelper();
+        var amountMinor = checked(decimal.ToInt64(decimal.Round(totalAmount, 0, MidpointRounding.AwayFromZero)) * 100L);
+
+        string SignSorted(SortedDictionary<string, string> p)
+        {
+            var canonical = string.Join("&", p.Select(kv => $"{WebUtility.UrlEncode(kv.Key)}={WebUtility.UrlEncode(kv.Value)}"));
+            var hash = helper.ComputeHmacSha512Hex(canonical);
+            return $"{canonical}&vnp_SecureHash={hash}";
+        }
+
+        // Valid signature, missing vnp_TransactionStatus -> 400 (rspCode 99), order stays Pending
+        var missingTxnStatusQuery = SignSorted(new SortedDictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["vnp_Amount"] = amountMinor.ToString(),
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TmnCode"] = "TESTTMN1",
+            ["vnp_TxnRef"] = orderCode
+        });
+
+        using var publicClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var respMissingStatus = await publicClient.GetAsync($"/api/v1/payments/vnpay-ipn?{missingTxnStatusQuery}");
+        respMissingStatus.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var statusDoc = await AuthTestHelper.ReadJsonAsync(respMissingStatus);
+        statusDoc.RootElement.GetProperty("rspCode").GetString().Should().Be("99");
+
+        // Valid signature, missing vnp_TmnCode -> 400 (rspCode 97), order stays Pending
+        var missingTmnQuery = SignSorted(new SortedDictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["vnp_Amount"] = amountMinor.ToString(),
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TransactionStatus"] = "00",
+            ["vnp_TxnRef"] = orderCode
+        });
+        var respMissingTmn = await publicClient.GetAsync($"/api/v1/payments/vnpay-ipn?{missingTmnQuery}");
+        respMissingTmn.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var tmnDoc = await AuthTestHelper.ReadJsonAsync(respMissingTmn);
+        tmnDoc.RootElement.GetProperty("rspCode").GetString().Should().Be("97");
+
+        using var db = _factory.CreateDbContext();
+        var order = await db.SalesOrders.FirstAsync(o => o.Id == orderId);
+        order.PaymentStatus.Should().Be(PaymentStatus.Pending);
+        order.OrderStatus.Should().Be(OrderStatus.Pending);
+
+        var product = await db.Products.FirstAsync(p => p.Id == productId);
+        product.StockQuantity.Should().Be(9);
+    }
+
+    [Fact]
     public async Task Vnpay_FailedCallback_CancelsOrder_RestocksOnce_AndReleasesVoucher()
     {
         var (productId, wardId) = await SeedProductAsync(_factory.Services, 100_000m, null, 55_000m, 10);
@@ -587,6 +643,44 @@ public class PaymentAndPosTests : IClassFixture<CustomWebApplicationFactory>
             .FirstOrDefaultAsync(t => t.ProductId == productId && t.Reason == InventoryReason.PosSale);
         invTx.Should().NotBeNull();
         invTx!.ChangeQuantity.Should().Be(-3);
+    }
+
+    [Fact]
+    public async Task PosCheckout_VietQr_Succeeds_AndInsufficientStock_Returns409()
+    {
+        var (productId, _) = await SeedProductAsync(_factory.Services, 30_000m, null, 18_000m, 2);
+
+        using var cashierClient = _factory.CreateClient();
+        await AuthTestHelper.LoginAsAsync(cashierClient, "thungan1", "Staff@123");
+
+        // Insufficient stock (request 3, stock is 2) -> 409 Conflict
+        var conflictResp = await cashierClient.PostAsJsonAsync("/api/v1/pos/checkout", new
+        {
+            paymentMethod = "VietQR",
+            items = new[] { new { productId, quantity = 3 } }
+        });
+        conflictResp.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        // Stock unchanged, now buy 2 via VietQR -> 201 Created
+        var okResp = await cashierClient.PostAsJsonAsync("/api/v1/pos/checkout", new
+        {
+            paymentMethod = "VietQR",
+            items = new[] { new { productId, quantity = 2 } }
+        });
+        okResp.StatusCode.Should().Be(HttpStatusCode.Created);
+        using var doc = await AuthTestHelper.ReadJsonAsync(okResp);
+        var data = doc.RootElement.GetProperty("data");
+        data.GetProperty("channel").GetString().Should().Be("POS");
+        data.GetProperty("paymentMethod").GetString().Should().Be("VietQR");
+        data.GetProperty("paymentStatus").GetString().Should().Be("Paid");
+        data.GetProperty("orderStatus").GetString().Should().Be("Completed");
+        data.GetProperty("cashReceived").ValueKind.Should().Be(JsonValueKind.Null);
+        data.GetProperty("changeAmount").ValueKind.Should().Be(JsonValueKind.Null);
+        data.GetProperty("totalAmount").GetDecimal().Should().Be(60_000m);
+
+        using var db = _factory.CreateDbContext();
+        var product = await db.Products.FirstAsync(p => p.Id == productId);
+        product.StockQuantity.Should().Be(0);
     }
 
     [Fact]

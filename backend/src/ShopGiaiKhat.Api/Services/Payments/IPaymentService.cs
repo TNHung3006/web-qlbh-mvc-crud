@@ -51,7 +51,8 @@ public enum VnpayCallbackOutcome
     InvalidAmount,
     InvalidParameters,
     OrderNotFound,
-    OrderAlreadyCancelled
+    OrderAlreadyCancelled,
+    OrderStateChanged
 }
 
 public sealed class VnpayCallbackResult

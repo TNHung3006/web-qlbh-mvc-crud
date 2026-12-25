@@ -42,7 +42,7 @@ public sealed class PaymentsController : ControllerBase
     {
         var userId = GetCurrentUserId();
         var role = GetCurrentUserRole();
-        var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
+        var clientIp = NormalizeClientIp(HttpContext.Connection.RemoteIpAddress);
         var result = await _paymentService.CreateVnpayPaymentAsync(orderCode, userId, role, clientIp, cancellationToken);
         return Ok(ApiResponse<VnpayCreateResultDto>.Ok(result));
     }
@@ -77,7 +77,8 @@ public sealed class PaymentsController : ControllerBase
                 or VnpayCallbackOutcome.InvalidAmount
                 or VnpayCallbackOutcome.InvalidParameters => BadRequest(payload),
             VnpayCallbackOutcome.OrderNotFound => NotFound(payload),
-            VnpayCallbackOutcome.OrderAlreadyCancelled => Conflict(payload),
+            VnpayCallbackOutcome.OrderAlreadyCancelled
+                or VnpayCallbackOutcome.OrderStateChanged => Conflict(payload),
             _ => Ok(payload)
         };
     }
@@ -98,6 +99,7 @@ public sealed class PaymentsController : ControllerBase
             case VnpayCallbackOutcome.OrderNotFound:
                 return NotFound(payload);
             case VnpayCallbackOutcome.OrderAlreadyCancelled:
+            case VnpayCallbackOutcome.OrderStateChanged:
                 return Conflict(payload);
             default:
                 var status = result.Outcome is VnpayCallbackOutcome.ConfirmedPaid or VnpayCallbackOutcome.AlreadyPaid
@@ -107,6 +109,18 @@ public sealed class PaymentsController : ControllerBase
                 var target = $"{frontendBase}/{Uri.EscapeDataString(result.OrderCode ?? string.Empty)}?payment={status}";
                 return Redirect(target);
         }
+    }
+
+    private static string NormalizeClientIp(System.Net.IPAddress? remoteIp)
+    {
+        if (remoteIp is null || System.Net.IPAddress.IsLoopback(remoteIp))
+        {
+            return "127.0.0.1";
+        }
+
+        return remoteIp.IsIPv4MappedToIPv6
+            ? remoteIp.MapToIPv4().ToString()
+            : remoteIp.ToString();
     }
 
     private string ResolveSafeFrontendBase()

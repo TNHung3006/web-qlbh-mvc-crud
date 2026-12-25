@@ -78,7 +78,8 @@ public sealed class PaymentService : IPaymentService
         }
 
         var now = DateTime.UtcNow;
-        if (order.PaymentStatus != PaymentStatus.Pending || order.OrderStatus != OrderStatus.Pending)
+        if (order.PaymentStatus != PaymentStatus.Pending ||
+            order.OrderStatus is not (OrderStatus.Pending or OrderStatus.Confirmed))
         {
             throw new ConflictException("Đơn hàng không ở trạng thái chờ thanh toán VNPay.");
         }
@@ -178,6 +179,7 @@ public sealed class PaymentService : IPaymentService
 
         if (string.IsNullOrWhiteSpace(orderCode) ||
             string.IsNullOrWhiteSpace(responseCode) ||
+            string.IsNullOrWhiteSpace(transactionStatus) ||
             !long.TryParse(rawAmount, NumberStyles.Integer, CultureInfo.InvariantCulture, out var vnpAmount) ||
             vnpAmount <= 0)
         {
@@ -191,9 +193,9 @@ public sealed class PaymentService : IPaymentService
             };
         }
 
-        if (!string.IsNullOrWhiteSpace(tmnCode) &&
-            !string.IsNullOrWhiteSpace(_vnpayHelper.Settings.TmnCode) &&
-            !string.Equals(tmnCode, _vnpayHelper.Settings.TmnCode.Trim(), StringComparison.Ordinal))
+        if (!string.IsNullOrWhiteSpace(_vnpayHelper.Settings.TmnCode) &&
+            (string.IsNullOrWhiteSpace(tmnCode) ||
+             !string.Equals(tmnCode, _vnpayHelper.Settings.TmnCode.Trim(), StringComparison.Ordinal)))
         {
             return new VnpayCallbackResult
             {
@@ -292,7 +294,7 @@ public sealed class PaymentService : IPaymentService
             var claimed = await _db.SalesOrders
                 .Where(o => o.Id == order.Id
                             && o.PaymentStatus == PaymentStatus.Pending
-                            && o.OrderStatus == OrderStatus.Pending)
+                            && (o.OrderStatus == OrderStatus.Pending || o.OrderStatus == OrderStatus.Confirmed))
                 .ExecuteUpdateAsync(
                     s => s
                         .SetProperty(o => o.PaymentStatus, PaymentStatus.Paid)
@@ -332,13 +334,25 @@ public sealed class PaymentService : IPaymentService
                 };
             }
 
+            if (refreshed.OrderStatus == OrderStatus.Cancelled || refreshed.PaymentStatus == PaymentStatus.Failed)
+            {
+                return new VnpayCallbackResult
+                {
+                    Outcome = VnpayCallbackOutcome.OrderAlreadyCancelled,
+                    IsSuccess = false,
+                    OrderCode = order.OrderCode,
+                    RspCode = "02",
+                    Message = "Order already cancelled"
+                };
+            }
+
             return new VnpayCallbackResult
             {
-                Outcome = VnpayCallbackOutcome.OrderAlreadyCancelled,
+                Outcome = VnpayCallbackOutcome.OrderStateChanged,
                 IsSuccess = false,
                 OrderCode = order.OrderCode,
                 RspCode = "02",
-                Message = "Order already cancelled"
+                Message = $"Order state changed ({refreshed.OrderStatus}/{refreshed.PaymentStatus})"
             };
         }
 
@@ -372,7 +386,7 @@ public sealed class PaymentService : IPaymentService
         var failClaimed = await _db.SalesOrders
             .Where(o => o.Id == order.Id
                         && o.PaymentStatus == PaymentStatus.Pending
-                        && o.OrderStatus == OrderStatus.Pending)
+                        && (o.OrderStatus == OrderStatus.Pending || o.OrderStatus == OrderStatus.Confirmed))
             .ExecuteUpdateAsync(
                 s => s
                     .SetProperty(o => o.PaymentStatus, PaymentStatus.Failed)
@@ -405,13 +419,25 @@ public sealed class PaymentService : IPaymentService
                 };
             }
 
+            if (refreshed.OrderStatus == OrderStatus.Cancelled || refreshed.PaymentStatus == PaymentStatus.Failed)
+            {
+                return new VnpayCallbackResult
+                {
+                    Outcome = VnpayCallbackOutcome.AlreadyFailedOrCancelled,
+                    IsSuccess = false,
+                    OrderCode = order.OrderCode,
+                    RspCode = "00",
+                    Message = "Confirm Success"
+                };
+            }
+
             return new VnpayCallbackResult
             {
-                Outcome = VnpayCallbackOutcome.AlreadyFailedOrCancelled,
+                Outcome = VnpayCallbackOutcome.OrderStateChanged,
                 IsSuccess = false,
                 OrderCode = order.OrderCode,
-                RspCode = "00",
-                Message = "Confirm Success"
+                RspCode = "02",
+                Message = $"Order state changed ({refreshed.OrderStatus}/{refreshed.PaymentStatus})"
             };
         }
 
