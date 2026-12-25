@@ -33,7 +33,18 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:SecretKey"] = "TestOnlySigningKey_DoNotUseInProduction_0123456789abcdef01234567",
                 ["Jwt:AccessTokenMinutes"] = "15",
                 ["Jwt:RefreshTokenDays"] = "7",
-                ["Cors:AllowedOrigins:0"] = "http://localhost:3000"
+                ["Cors:AllowedOrigins:0"] = "http://localhost:3000",
+                ["VietQr:BankId"] = "970422",
+                ["VietQr:AccountNo"] = "0123456789",
+                ["VietQr:AccountName"] = "SHOP GIAI KHAT",
+                ["VietQr:Template"] = "compact2",
+                ["Vnpay:Enabled"] = "true",
+                ["Vnpay:UseMockGateway"] = "true",
+                ["Vnpay:TmnCode"] = "TESTTMN1",
+                ["Vnpay:HashSecret"] = "TestOnlyVnpayHashSecret_DoNotUseInProduction_0123456789",
+                ["Vnpay:BaseUrl"] = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+                ["Vnpay:ReturnUrl"] = "http://localhost/api/v1/payments/vnpay-return",
+                ["Vnpay:FrontendReturnUrl"] = "/orders"
             });
         });
 

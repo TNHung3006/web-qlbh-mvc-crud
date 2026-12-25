@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using QuestPDF.Infrastructure;
 using ShopGiaiKhat.Api.Configurations;
 using ShopGiaiKhat.Api.Data;
 using ShopGiaiKhat.Api.Data.Seed;
@@ -13,7 +14,11 @@ using ShopGiaiKhat.Api.Middleware;
 using ShopGiaiKhat.Api.Services.Auth;
 using ShopGiaiKhat.Api.Services.Catalog;
 using ShopGiaiKhat.Api.Services.Orders;
+using ShopGiaiKhat.Api.Services.Payments;
+using ShopGiaiKhat.Api.Services.Pos;
 using ShopGiaiKhat.Api.Services.Vouchers;
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +27,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+builder.Services.Configure<VietQrSettings>(builder.Configuration.GetSection(VietQrSettings.SectionName));
+builder.Services.Configure<VnpaySettings>(builder.Configuration.GetSection(VnpaySettings.SectionName));
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -87,10 +94,14 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddSingleton<SafeFileStorage>();
+builder.Services.AddSingleton<VietQrHelper>();
+builder.Services.AddSingleton<VnpayHelper>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IVoucherService, VoucherService>();
 builder.Services.AddScoped<ISalesOrderService, SalesOrderService>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IPosService, PosService>();
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<OrderExpirationBackgroundService>();

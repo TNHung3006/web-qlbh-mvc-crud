@@ -54,6 +54,12 @@ public interface ISalesOrderService
         string? cancelReason = null,
         CancellationToken ct = default);
 
+    Task<SalesOrder> GetOrderForInvoiceAsync(
+        int orderId,
+        int actorUserId,
+        UserRole actorRole,
+        CancellationToken ct = default);
+
     Task<int> ExpireUnpaidOrdersAsync(
         DateTime nowUtc,
         CancellationToken ct = default);

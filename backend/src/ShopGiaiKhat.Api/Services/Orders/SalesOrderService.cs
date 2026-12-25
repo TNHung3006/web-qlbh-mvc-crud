@@ -798,6 +798,38 @@ public sealed class SalesOrderService : ISalesOrderService
         return await LoadOrderDtoByIdAsync(orderId, ct);
     }
 
+    public async Task<SalesOrder> GetOrderForInvoiceAsync(
+        int orderId,
+        int actorUserId,
+        UserRole actorRole,
+        CancellationToken ct = default)
+    {
+        var order = await _db.SalesOrders
+            .AsNoTracking()
+            .Include(o => o.Items)
+            .Include(o => o.Staff)
+            .Include(o => o.Ward)
+                .ThenInclude(w => w!.Province)
+            .FirstOrDefaultAsync(o => o.Id == orderId, ct);
+
+        if (order is null)
+        {
+            throw new NotFoundException($"Không tìm thấy đơn hàng #{orderId}.");
+        }
+
+        if (actorRole == UserRole.Customer && order.CustomerId != actorUserId)
+        {
+            throw new ForbiddenException("Bạn không có quyền xuất hóa đơn cho đơn hàng này.");
+        }
+
+        if (actorRole is not (UserRole.Customer or UserRole.Admin or UserRole.Cashier))
+        {
+            throw new ForbiddenException("Bạn không có quyền xuất hóa đơn cho đơn hàng này.");
+        }
+
+        return order;
+    }
+
     public async Task<int> ExpireUnpaidOrdersAsync(DateTime nowUtc, CancellationToken ct = default)
     {
         var checkTime = NormalizeUtc(nowUtc);

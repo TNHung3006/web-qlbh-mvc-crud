@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using ShopGiaiKhat.Api.Common;
 using ShopGiaiKhat.Api.Data.Entities;
 using ShopGiaiKhat.Api.DTOs.Orders;
+using ShopGiaiKhat.Api.Helpers;
 using ShopGiaiKhat.Api.Services.Orders;
 
 namespace ShopGiaiKhat.Api.Controllers;
@@ -55,6 +56,19 @@ public sealed class OrdersController : ControllerBase
         var role = GetCurrentUserRole();
         var order = await _salesOrderService.GetOrderByCodeAsync(code, userId, role, cancellationToken);
         return Ok(ApiResponse<SalesOrderDto>.Ok(order));
+    }
+
+    [HttpGet("orders/{id:int}/invoice-pdf")]
+    [Authorize(Roles = "Customer,Admin,Cashier")]
+    public async Task<IActionResult> GetInvoicePdf(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetCurrentUserId();
+        var role = GetCurrentUserRole();
+        var order = await _salesOrderService.GetOrderForInvoiceAsync(id, userId, role, cancellationToken);
+        var pdfBytes = PdfInvoiceGenerator.Generate(order);
+        return File(pdfBytes, "application/pdf", $"HoaDon-{order.OrderCode}.pdf");
     }
 
     [HttpPost("orders/{id:int}/cancel")]
