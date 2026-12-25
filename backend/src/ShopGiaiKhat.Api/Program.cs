@@ -12,6 +12,7 @@ using ShopGiaiKhat.Api.Helpers;
 using ShopGiaiKhat.Api.Middleware;
 using ShopGiaiKhat.Api.Services.Auth;
 using ShopGiaiKhat.Api.Services.Catalog;
+using ShopGiaiKhat.Api.Services.Vouchers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -87,6 +88,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddSingleton<SafeFileStorage>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IVoucherService, VoucherService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
