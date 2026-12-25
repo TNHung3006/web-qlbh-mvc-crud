@@ -50,6 +50,7 @@ public interface ISalesOrderService
         int orderId,
         OrderStatus nextStatus,
         int staffId,
+        UserRole actorRole,
         string? cancelReason = null,
         CancellationToken ct = default);
 

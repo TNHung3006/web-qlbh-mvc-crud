@@ -88,10 +88,12 @@ public sealed class OrdersController : ControllerBase
         CancellationToken cancellationToken)
     {
         var staffId = GetCurrentUserId();
+        var role = GetCurrentUserRole();
         var order = await _salesOrderService.UpdateOrderStatusAsync(
             id,
             request.Status,
             staffId,
+            role,
             request.CancelReason,
             cancellationToken);
         return Ok(ApiResponse<SalesOrderDto>.Ok(order, "Đã cập nhật trạng thái đơn hàng."));

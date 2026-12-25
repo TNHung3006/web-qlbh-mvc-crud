@@ -631,6 +631,13 @@ public class SalesOrderTests : IClassFixture<CustomWebApplicationFactory>
         using var qrDoc = await AuthTestHelper.ReadJsonAsync(qrResp);
         var qrOrderId = qrDoc.RootElement.GetProperty("data").GetProperty("id").GetInt32();
 
+        // Unpaid VietQR order CANNOT be advanced from Pending to Confirmed -> 400 BadRequest
+        var advanceUnpaidResp = await cashierClient.PatchAsJsonAsync($"/api/v1/admin/orders/{qrOrderId}/status", new
+        {
+            status = "Confirmed"
+        });
+        advanceUnpaidResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
         // Confirm payment as Cashier; verify CostPriceSnapshot is NOT leaked to Cashier
         var confirmResp = await cashierClient.PostAsJsonAsync($"/api/v1/admin/orders/{qrOrderId}/confirm-payment", new
         {
@@ -642,6 +649,13 @@ public class SalesOrderTests : IClassFixture<CustomWebApplicationFactory>
         using var confirmDoc = JsonDocument.Parse(confirmRaw);
         confirmDoc.RootElement.GetProperty("data").GetProperty("paymentStatus").GetString().Should().Be("Paid");
         confirmDoc.RootElement.GetProperty("data").GetProperty("paymentExpiresAt").ValueKind.Should().Be(JsonValueKind.Null);
+
+        // After payment is confirmed, advancing from Pending to Confirmed succeeds -> 200 OK
+        var advancePaidResp = await cashierClient.PatchAsJsonAsync($"/api/v1/admin/orders/{qrOrderId}/status", new
+        {
+            status = "Confirmed"
+        });
+        advancePaidResp.StatusCode.Should().Be(HttpStatusCode.OK);
 
         // GET /orders/my and GET /admin/orders must never leak CostPriceSnapshot
         var myOrdersRaw = await (await customerClient.GetAsync("/api/v1/orders/my")).Content.ReadAsStringAsync();
@@ -769,6 +783,7 @@ public class SalesOrderTests : IClassFixture<CustomWebApplicationFactory>
         });
 
         await Task.WhenAll(cancelTask, expireTask);
+        (await cancelTask).StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.Conflict);
 
         using var verifyDb = concurrentFactory.CreateDbContext();
         var order = await verifyDb.SalesOrders.AsNoTracking().FirstAsync(o => o.Id == orderId);

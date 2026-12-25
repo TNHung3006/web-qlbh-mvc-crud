@@ -683,6 +683,7 @@ public sealed class SalesOrderService : ISalesOrderService
         int orderId,
         OrderStatus nextStatus,
         int staffId,
+        UserRole actorRole,
         string? cancelReason = null,
         CancellationToken ct = default)
     {
@@ -693,7 +694,7 @@ public sealed class SalesOrderService : ISalesOrderService
 
         if (nextStatus == OrderStatus.Cancelled)
         {
-            return await CancelOrderAsync(orderId, staffId, UserRole.Cashier, cancelReason, ct);
+            return await CancelOrderAsync(orderId, staffId, actorRole, cancelReason, ct);
         }
 
         var current = await _db.SalesOrders
@@ -711,6 +712,13 @@ public sealed class SalesOrderService : ISalesOrderService
         {
             throw new BusinessRuleException(
                 $"Không thể chuyển trạng thái đơn hàng từ '{current.OrderStatus}' sang '{nextStatus}'.");
+        }
+
+        var isOnlinePayment = current.PaymentMethod is PaymentMethod.VietQR or PaymentMethod.VNPay;
+        if (isOnlinePayment && current.PaymentStatus != PaymentStatus.Paid)
+        {
+            throw new BusinessRuleException(
+                "Đơn hàng thanh toán trực tuyến chưa được thanh toán, không thể chuyển trạng thái xử lý.");
         }
 
         var now = NormalizeUtc(DateTime.UtcNow);
@@ -734,6 +742,19 @@ public sealed class SalesOrderService : ISalesOrderService
                             .SetProperty(o => o.UpdatedAt, now),
                         ct);
             }
+            else if (isOnlinePayment)
+            {
+                claimed = await _db.SalesOrders
+                    .Where(o => o.Id == orderId
+                                && o.OrderStatus == current.OrderStatus
+                                && o.PaymentStatus == PaymentStatus.Paid)
+                    .ExecuteUpdateAsync(
+                        s => s
+                            .SetProperty(o => o.OrderStatus, OrderStatus.Completed)
+                            .SetProperty(o => o.CompletedAt, now)
+                            .SetProperty(o => o.UpdatedAt, now),
+                        ct);
+            }
             else
             {
                 claimed = await _db.SalesOrders
@@ -745,6 +766,18 @@ public sealed class SalesOrderService : ISalesOrderService
                             .SetProperty(o => o.UpdatedAt, now),
                         ct);
             }
+        }
+        else if (isOnlinePayment)
+        {
+            claimed = await _db.SalesOrders
+                .Where(o => o.Id == orderId
+                            && o.OrderStatus == current.OrderStatus
+                            && o.PaymentStatus == PaymentStatus.Paid)
+                .ExecuteUpdateAsync(
+                    s => s
+                        .SetProperty(o => o.OrderStatus, nextStatus)
+                        .SetProperty(o => o.UpdatedAt, now),
+                    ct);
         }
         else
         {
@@ -771,7 +804,7 @@ public sealed class SalesOrderService : ISalesOrderService
 
         var candidateOrders = await _db.SalesOrders
             .AsNoTracking()
-            .Where(o => o.OrderStatus == OrderStatus.Pending
+            .Where(o => (o.OrderStatus == OrderStatus.Pending || o.OrderStatus == OrderStatus.Confirmed)
                         && o.PaymentStatus == PaymentStatus.Pending
                         && (o.PaymentMethod == PaymentMethod.VietQR || o.PaymentMethod == PaymentMethod.VNPay)
                         && o.PaymentExpiresAt != null
@@ -787,7 +820,7 @@ public sealed class SalesOrderService : ISalesOrderService
 
             var claimed = await _db.SalesOrders
                 .Where(o => o.Id == candidate.Id
-                            && o.OrderStatus == OrderStatus.Pending
+                            && (o.OrderStatus == OrderStatus.Pending || o.OrderStatus == OrderStatus.Confirmed)
                             && o.PaymentStatus == PaymentStatus.Pending
                             && (o.PaymentMethod == PaymentMethod.VietQR || o.PaymentMethod == PaymentMethod.VNPay)
                             && o.PaymentExpiresAt != null
