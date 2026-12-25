@@ -59,11 +59,13 @@ public class GlobalExceptionMiddleware
             Instance = context.Request.Path
         };
 
-        context.Response.Clear();
+        context.Response.Headers.Remove("Content-Length");
+        context.Response.Headers.Remove("Content-Encoding");
+        context.Response.Headers.Remove("Transfer-Encoding");
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "application/problem+json; charset=utf-8";
 
-        await JsonSerializer.SerializeAsync(context.Response.Body, problem, SerializerOptions, context.RequestAborted);
+        await JsonSerializer.SerializeAsync(context.Response.Body, problem, SerializerOptions, CancellationToken.None);
     }
 
     private (int StatusCode, string Title, string Type, string Detail) MapException(Exception exception)
