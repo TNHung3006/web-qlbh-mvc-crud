@@ -1,0 +1,41 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(local)\\sqlexpress;Database=ShopGiaiKhatV2;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "http://localhost:3000"
+    ]
+  },
+  "Jwt": {
+    "Issuer": "ShopGiaiKhat",
+    "Audience": "ShopGiaiKhat.Client",
+    "SecretKey": "REPLACE_VIA_DOTNET_USER_SECRETS_MIN_32_CHARS",
+    "AccessTokenMinutes": 15,
+    "RefreshTokenDays": 7
+  },
+  "VietQr": {
+    "BankId": "970422",
+    "AccountNo": "YOUR_BANK_ACCOUNT_NO",
+    "AccountName": "SHOP GIAI KHAT",
+    "Template": "compact2"
+  },
+  "Vnpay": {
+    "Enabled": false,
+    "UseMockGateway": true,
+    "TmnCode": "YOUR_VNPAY_TMN_CODE",
+    "HashSecret": "YOUR_VNPAY_HASH_SECRET",
+    "BaseUrl": "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+    "ReturnUrl": "http://localhost:3000/orders/vnpay-return"
+  },
+  "Uploads": {
+    "MaxFileSizeBytes": 2097152,
+    "AllowedExtensions": [ ".jpg", ".jpeg", ".png", ".webp" ]
+  }
+}
