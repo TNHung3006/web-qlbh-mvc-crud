@@ -13,9 +13,11 @@ using ShopGiaiKhat.Api.Helpers;
 using ShopGiaiKhat.Api.Middleware;
 using ShopGiaiKhat.Api.Services.Auth;
 using ShopGiaiKhat.Api.Services.Catalog;
+using ShopGiaiKhat.Api.Services.Inventory;
 using ShopGiaiKhat.Api.Services.Orders;
 using ShopGiaiKhat.Api.Services.Payments;
 using ShopGiaiKhat.Api.Services.Pos;
+using ShopGiaiKhat.Api.Services.Reports;
 using ShopGiaiKhat.Api.Services.Vouchers;
 
 QuestPDF.Settings.License = LicenseType.Community;
@@ -102,6 +104,8 @@ builder.Services.AddScoped<IVoucherService, VoucherService>();
 builder.Services.AddScoped<ISalesOrderService, SalesOrderService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IPosService, PosService>();
+builder.Services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<OrderExpirationBackgroundService>();
