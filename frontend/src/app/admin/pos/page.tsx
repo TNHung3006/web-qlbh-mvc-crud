@@ -109,7 +109,7 @@ export default function AdminPosPage() {
     queryKey: ["pos", "customers"],
     queryFn: () =>
       apiClient.get<PagedResult<CustomerListItemDto>>(
-        `/api/v1/users/customers${buildQueryString({ page: 1, pageSize: 50 })}`
+        `/api/v1/admin/customers${buildQueryString({ page: 1, pageSize: 50 })}`
       ),
     staleTime: 60_000,
   });
