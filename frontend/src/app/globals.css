@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
+  --background: #f8fafb;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
@@ -15,11 +15,12 @@
   --secondary-foreground: #0f172a;
   --muted: #f1f5f9;
   --muted-foreground: #64748b;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
+  --border: #e5ecf0;
+  --input: #dde6eb;
   --ring: #0d9488;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.82);
 }
 
 @theme inline {
@@ -46,8 +47,346 @@
     -apple-system, sans-serif;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+::selection {
+  background-color: rgba(13, 148, 136, 0.18);
+  color: #0f172a;
+}
+
+/* ---------- Fresh Glass & Micro-Interaction Utilities ---------- */
+
+.glass-surface {
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.fresh-mesh-bg {
+  background-image:
+    radial-gradient(at 14% 12%, rgba(20, 184, 166, 0.14) 0px, transparent 48%),
+    radial-gradient(at 88% 18%, rgba(249, 115, 22, 0.1) 0px, transparent 42%),
+    radial-gradient(at 52% 96%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+}
+
+/* Shimmer Skeleton */
+@keyframes sgk-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.65) 25%,
+    rgba(241, 245, 249, 0.95) 50%,
+    rgba(226, 232, 240, 0.65) 75%
+  );
+  background-size: 200% 100%;
+  animation: sgk-shimmer 1.6s ease-in-out infinite;
+}
+
+/* CTA Shimmer Sweep */
+@keyframes sgk-btn-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.32),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.btn-shimmer:hover::after {
+  animation: sgk-btn-sweep 0.85s ease-out;
+}
+
+/* Gentle Float for Hero Showcase */
+@keyframes sgk-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float-slow {
+  animation: sgk-float 5.2s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: sgk-float 6s ease-in-out 1.4s infinite;
+}
+
+/* Voucher Ticket Cutout Decoration */
+.voucher-ticket {
+  position: relative;
+}
+
+.voucher-ticket::before,
+.voucher-ticket::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: var(--background);
+  border: 1px solid rgba(251, 146, 60, 0.45);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.voucher-ticket::before {
+  left: -9px;
+}
+
+.voucher-ticket::after {
+  right: -9px;
+}
+
+/* ---------- Radix Overlay & Surface Keyframes ---------- */
+
+@keyframes sgk-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sgk-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sgk-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes sgk-dialog-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+
+@keyframes sgk-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sgk-popover-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+@keyframes sgk-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes sgk-slide-out-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes sgk-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes sgk-slide-out-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes sgk-slide-in-top {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sgk-slide-out-top {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes sgk-slide-in-bottom {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sgk-slide-out-bottom {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+.radix-overlay-anim[data-state="open"] {
+  animation: sgk-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.radix-overlay-anim[data-state="closed"] {
+  animation: sgk-fade-out 150ms ease-in forwards;
+}
+
+.radix-dialog-anim[data-state="open"] {
+  animation: sgk-dialog-in 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.radix-dialog-anim[data-state="closed"] {
+  animation: sgk-dialog-out 150ms ease-in forwards;
+}
+
+.radix-popover-anim[data-state="open"] {
+  animation: sgk-popover-in 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.radix-popover-anim[data-state="closed"] {
+  animation: sgk-popover-out 120ms ease-in forwards;
+}
+
+.radix-sheet-right-anim[data-state="open"] {
+  animation: sgk-slide-in-right 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.radix-sheet-right-anim[data-state="closed"] {
+  animation: sgk-slide-out-right 190ms ease-in forwards;
+}
+
+.radix-sheet-left-anim[data-state="open"] {
+  animation: sgk-slide-in-left 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.radix-sheet-left-anim[data-state="closed"] {
+  animation: sgk-slide-out-left 190ms ease-in forwards;
+}
+
+.radix-sheet-top-anim[data-state="open"] {
+  animation: sgk-slide-in-top 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.radix-sheet-top-anim[data-state="closed"] {
+  animation: sgk-slide-out-top 180ms ease-in forwards;
+}
+
+.radix-sheet-bottom-anim[data-state="open"] {
+  animation: sgk-slide-in-bottom 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.radix-sheet-bottom-anim[data-state="closed"] {
+  animation: sgk-slide-out-bottom 180ms ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .skeleton-shimmer,
+  .animate-float-slow,
+  .animate-float-delayed,
+  .btn-shimmer:hover::after,
+  .radix-overlay-anim[data-state],
+  .radix-dialog-anim[data-state],
+  .radix-popover-anim[data-state],
+  .radix-sheet-right-anim[data-state],
+  .radix-sheet-left-anim[data-state],
+  .radix-sheet-top-anim[data-state],
+  .radix-sheet-bottom-anim[data-state] {
+    animation: none !important;
+  }
 }

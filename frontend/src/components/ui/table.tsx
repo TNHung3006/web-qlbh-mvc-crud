@@ -21,7 +21,10 @@ const TableHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <thead
     ref={ref}
-    className={cn("border-b border-border bg-muted/60 [&_tr]:border-b", className)}
+    className={cn(
+      "border-b border-slate-200/80 bg-slate-50/90 [&_tr]:border-b",
+      className
+    )}
     {...props}
   />
 ));
@@ -46,7 +49,7 @@ const TableFooter = React.forwardRef<
   <tfoot
     ref={ref}
     className={cn(
-      "border-t border-border bg-muted/50 font-medium [&>tr]:last:border-b-0",
+      "border-t border-slate-200/80 bg-slate-50/70 font-medium [&>tr]:last:border-b-0",
       className
     )}
     {...props}
@@ -61,7 +64,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b border-border transition-colors hover:bg-muted/40 data-[state=selected]:bg-muted",
+      "border-b border-slate-100 transition-colors duration-150 hover:bg-teal-50/35 data-[state=selected]:bg-teal-50/60",
       className
     )}
     {...props}
@@ -76,7 +79,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-10 px-4 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground [&:has([role=checkbox])]:pr-0",
+      "h-10 px-4 text-left align-middle text-[11px] font-semibold uppercase tracking-wider text-slate-500 [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}
@@ -91,7 +94,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "p-4 align-middle text-foreground [&:has([role=checkbox])]:pr-0",
+      "px-4 py-3 align-middle text-foreground [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}

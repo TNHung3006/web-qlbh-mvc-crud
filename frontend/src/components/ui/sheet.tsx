@@ -18,7 +18,7 @@ const SheetOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] transition-opacity",
+      "radix-overlay-anim fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[3px]",
       className
     )}
     {...props}
@@ -27,14 +27,16 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 flex flex-col gap-4 bg-card p-6 text-card-foreground shadow-xl transition-transform outline-none",
+  "fixed z-50 flex flex-col gap-4 bg-card p-6 text-card-foreground shadow-2xl shadow-slate-950/15 outline-none",
   {
     variants: {
       side: {
-        top: "inset-x-0 top-0 border-b border-border",
-        bottom: "inset-x-0 bottom-0 border-t border-border",
-        left: "inset-y-0 left-0 h-full w-3/4 max-w-sm border-r border-border",
-        right: "inset-y-0 right-0 h-full w-full max-w-md border-l border-border",
+        top: "radix-sheet-top-anim inset-x-0 top-0 border-b border-slate-200/80",
+        bottom:
+          "radix-sheet-bottom-anim inset-x-0 bottom-0 border-t border-slate-200/80",
+        left: "radix-sheet-left-anim inset-y-0 left-0 h-full w-3/4 max-w-sm border-r border-slate-200/80",
+        right:
+          "radix-sheet-right-anim inset-y-0 right-0 h-full w-full max-w-md border-l border-slate-200/80",
       },
     },
     defaultVariants: {
@@ -60,7 +62,7 @@ const SheetContent = React.forwardRef<
     >
       {children}
       <DialogPrimitive.Close
-        className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute right-4 top-4 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-slate-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 cursor-pointer"
         aria-label="Đóng"
       >
         <X className="h-4 w-4" />
