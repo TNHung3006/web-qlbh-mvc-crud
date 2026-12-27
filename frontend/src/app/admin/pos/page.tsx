@@ -362,11 +362,12 @@ export default function AdminPosPage() {
                         {inCart.quantity}
                       </motion.span>
                     )}
-                    <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-gradient-to-b from-slate-50 to-teal-50/35 p-2">
+                    <div className="shine-stage aspect-[4/3] w-full overflow-hidden rounded-xl bg-gradient-to-b from-slate-50 to-teal-50/45 p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={product.imageUrl || "/uploads/products/banner.jpg"}
                         alt={product.name}
-                        className="h-full w-full object-contain transition-transform group-hover:scale-105"
+                        className="h-full w-full object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-2"
                       />
                     </div>
                     <p className="mt-2 line-clamp-2 text-xs font-semibold leading-snug text-slate-900">

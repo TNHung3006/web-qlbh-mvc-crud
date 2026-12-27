@@ -152,6 +152,88 @@ body {
   animation: sgk-float 6s ease-in-out 1.4s infinite;
 }
 
+/* Infinite Horizontal Marquee */
+@keyframes sgk-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: sgk-marquee 28s linear infinite;
+}
+
+.marquee-wrap:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+/* Diagonal Image Shine Sweep on Hover */
+@keyframes sgk-shine-sweep {
+  0% {
+    transform: translateX(-150%) skewX(-24deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-24deg);
+  }
+}
+
+.shine-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.shine-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  transform: translateX(-150%) skewX(-24deg);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.group:hover .shine-stage::after {
+  animation: sgk-shine-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle Pulsing Ambient Glow */
+@keyframes sgk-orb-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.08);
+  }
+}
+
+.animate-orb-pulse {
+  animation: sgk-orb-pulse 7s ease-in-out infinite;
+}
+
+/* Hide scrollbars on horizontal carousels cleanly */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Voucher Ticket Cutout Decoration */
 .voucher-ticket {
   position: relative;
@@ -379,6 +461,9 @@ body {
   .skeleton-shimmer,
   .animate-float-slow,
   .animate-float-delayed,
+  .animate-marquee,
+  .animate-orb-pulse,
+  .group:hover .shine-stage::after,
   .btn-shimmer:hover::after,
   .radix-overlay-anim[data-state],
   .radix-dialog-anim[data-state],

@@ -13,9 +13,11 @@ import {
   Plus,
   ShieldCheck,
   ShoppingCart,
+  Sparkles,
   Truck,
   XCircle,
   Zap,
+  ZoomIn,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
@@ -43,6 +45,14 @@ export default function ProductDetailPage() {
 
   const [quantity, setQuantity] = React.useState(1);
   const [imgError, setImgError] = React.useState(false);
+  const [stageTheme, setStageTheme] = React.useState<"pure" | "frost" | "noir">(
+    "frost"
+  );
+  const [zoomState, setZoomState] = React.useState({
+    active: false,
+    x: 50,
+    y: 50,
+  });
 
   const {
     data: product,
@@ -189,25 +199,96 @@ export default function ProductDetailPage() {
 
       {/* Main Product Detail Card */}
       <section className="grid grid-cols-1 gap-8 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 lg:grid-cols-2 lg:gap-10 lg:p-9">
-        {/* Image showcase */}
-        <div className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-slate-50 via-white to-teal-50/50 p-6 ring-1 ring-slate-100 sm:p-10">
-          {product.imageUrl && !imgError ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={product.imageUrl}
-              alt={product.name}
-              onError={() => setImgError(true)}
-              className="h-full w-full object-contain drop-shadow-[0_14px_24px_rgba(15,23,42,0.1)] transition-transform duration-300 ease-out group-hover:scale-105"
-            />
-          ) : (
-            <Package className="h-24 w-24 text-slate-300" aria-hidden="true" />
-          )}
+        {/* Interactive Magnifier Image Stage */}
+        <div className="flex flex-col gap-3">
+          <div
+            onMouseEnter={() =>
+              setZoomState((prev) => ({ ...prev, active: true }))
+            }
+            onMouseLeave={() =>
+              setZoomState((prev) => ({ ...prev, active: false }))
+            }
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = Math.max(
+                0,
+                Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)
+              );
+              const y = Math.max(
+                0,
+                Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)
+              );
+              setZoomState({ active: true, x, y });
+            }}
+            className={`group relative flex aspect-square cursor-zoom-in items-center justify-center overflow-hidden rounded-2xl p-6 ring-1 transition-all duration-300 sm:p-10 ${
+              stageTheme === "noir"
+                ? "bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 ring-slate-800"
+                : stageTheme === "frost"
+                ? "bg-gradient-to-br from-cyan-50/75 via-white to-teal-50/75 ring-teal-100"
+                : "bg-slate-50/90 ring-slate-200/80"
+            }`}
+          >
+            {product.imageUrl && !imgError ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={product.imageUrl}
+                alt={product.name}
+                onError={() => setImgError(true)}
+                style={
+                  zoomState.active
+                    ? {
+                        transformOrigin: `${zoomState.x}% ${zoomState.y}%`,
+                        transform: "scale(1.95)",
+                      }
+                    : undefined
+                }
+                className="h-full w-full object-contain drop-shadow-[0_18px_28px_rgba(15,23,42,0.16)] transition-transform duration-200 ease-out"
+              />
+            ) : (
+              <Package className="h-24 w-24 text-slate-300" aria-hidden="true" />
+            )}
 
-          {hasRealDiscount && (
-            <Badge className="absolute left-4 top-4 rounded-full border-0 bg-gradient-to-r from-orange-500 to-accent px-3 py-1 text-sm font-bold text-white shadow-md shadow-orange-600/25">
-              -{discountPercent}%
-            </Badge>
-          )}
+            {hasRealDiscount && (
+              <Badge className="pointer-events-none absolute left-4 top-4 rounded-full border-0 bg-gradient-to-r from-orange-500 to-accent px-3 py-1 text-sm font-bold text-white shadow-md shadow-orange-600/25">
+                -{discountPercent}%
+              </Badge>
+            )}
+
+            <span className="glass-surface pointer-events-none absolute bottom-3.5 right-3.5 inline-flex items-center gap-1 rounded-full border border-slate-200/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-xs transition-opacity group-hover:opacity-0">
+              <ZoomIn className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              Di chuột để phóng đại
+            </span>
+          </div>
+
+          {/* Interactive Stage Lighting Switcher */}
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/70 bg-slate-50/70 px-3 py-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
+              <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              Nền trưng bày
+            </span>
+            <div className="flex items-center gap-1.5">
+              {(
+                [
+                  { id: "frost", label: "Băng mát" },
+                  { id: "pure", label: "Tinh khiết" },
+                  { id: "noir", label: "Tối nổi bật" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setStageTheme(opt.id)}
+                  className={`rounded-lg px-2.5 py-1 font-semibold transition-all cursor-pointer ${
+                    stageTheme === opt.id
+                      ? "bg-primary text-white shadow-xs"
+                      : "bg-white text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Info & CTA */}

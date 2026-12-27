@@ -8,10 +8,12 @@ import { motion } from "motion/react";
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   CircleDollarSign,
   Package,
   ReceiptText,
   ShoppingCart,
+  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { apiClient, buildQueryString } from "@/lib/api-client";
@@ -20,6 +22,7 @@ import {
   formatVnd,
   getOrderStatusBadge,
   getPaymentStatusBadge,
+  getUserRoleLabel,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
@@ -119,6 +122,61 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
+      {/* Fresh Glass Executive Welcome Banner */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-950 via-teal-950 to-teal-800 p-5 text-white shadow-lg shadow-teal-950/15 sm:p-6">
+        <div
+          aria-hidden="true"
+          className="animate-orb-pulse pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-teal-400/25 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-orange-400/20 blur-3xl"
+        />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-0.5 text-[11px] font-semibold text-teal-100 backdrop-blur-sm">
+              <Sparkles className="h-3 w-3 text-teal-300" aria-hidden="true" />
+              {user ? getUserRoleLabel(user.role) : "Quản trị"} · Trung tâm điều hành
+            </span>
+            <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">
+              Xin chào, {user?.fullName ?? "Quản trị viên"}
+            </h2>
+            <p className="mt-1 text-xs text-teal-100/85 sm:text-sm">
+              {data
+                ? `Kỳ đang xem ghi nhận ${data.totalOrders} đơn hoàn tất · Doanh thu ${formatVnd(data.totalRevenue)}${data.lowStockCount > 0 ? ` · ${data.lowStockCount} sản phẩm sắp hết hàng` : ""}.`
+                : "Theo dõi doanh thu, hiệu suất bán tại quầy và cảnh báo tồn kho theo thời gian thực."}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              asChild
+              variant="accent"
+              size="sm"
+              className="btn-shimmer rounded-xl font-bold shadow-md shadow-orange-950/25"
+            >
+              <Link href="/admin/pos">
+                <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+                Mở POS bán nhanh
+              </Link>
+            </Button>
+            {user?.role === "Admin" && (
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="rounded-xl border-white/25 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
+              >
+                <Link href="/admin/reports">
+                  <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                  Báo cáo &amp; Xuất file
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* Header + animated range pill */}
       <AdminPageHeader
         title="Tổng quan kinh doanh"

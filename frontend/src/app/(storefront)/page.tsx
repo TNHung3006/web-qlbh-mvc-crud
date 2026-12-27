@@ -14,20 +14,24 @@ import {
   Droplets,
   Flame,
   GlassWater,
+  LayoutGrid,
   Leaf,
   Milk,
-  Package,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
-  Tag,
   TicketPercent,
   Truck,
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, buildQueryString } from "@/lib/api-client";
-import { calcDiscountPercent, formatDateTime, formatVnd } from "@/lib/format";
+import { formatDateTime, formatVnd } from "@/lib/format";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { HeroShowcaseSlider } from "@/components/storefront/HeroShowcaseSlider";
+import { BrandMarquee } from "@/components/storefront/BrandMarquee";
+import { MoodBentoShowcase } from "@/components/storefront/MoodBentoShowcase";
+import { ProductCarousel } from "@/components/storefront/ProductCarousel";
 import {
   FadeIn,
   PageTransition,
@@ -35,10 +39,10 @@ import {
   StaggerItem,
 } from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type {
+  BrandDto,
   PagedResult,
   ProductDto,
   ProductGroupDto,
@@ -273,9 +277,19 @@ const TRUST_HIGHLIGHTS = [
 ];
 
 export default function HomePage() {
+  const [bestSellerView, setBestSellerView] = React.useState<"slider" | "grid">(
+    "slider"
+  );
+
   const { data: groups = [], isLoading: loadingGroups } = useQuery({
     queryKey: ["catalog", "groups"],
     queryFn: () => apiClient.get<ProductGroupDto[]>("/api/v1/catalog/groups"),
+    staleTime: 5 * 60_000,
+  });
+
+  const { data: brands = [] } = useQuery({
+    queryKey: ["catalog", "brands"],
+    queryFn: () => apiClient.get<BrandDto[]>("/api/v1/catalog/brands"),
     staleTime: 5 * 60_000,
   });
 
@@ -291,7 +305,7 @@ export default function HomePage() {
       apiClient.get<PagedResult<ProductDto>>(
         `/api/v1/products${buildQueryString({
           onSaleOnly: true,
-          pageSize: 4,
+          pageSize: 8,
           sort: "newest",
         })}`
       ),
@@ -304,7 +318,7 @@ export default function HomePage() {
       apiClient.get<PagedResult<ProductDto>>(
         `/api/v1/products${buildQueryString({
           sort: "best_selling",
-          pageSize: 8,
+          pageSize: 12,
         })}`
       ),
     staleTime: 60_000,
@@ -312,9 +326,6 @@ export default function HomePage() {
 
   const saleProducts = saleResult?.items ?? [];
   const bestSellers = bestSellerResult?.items ?? [];
-  const heroSpotlight = bestSellers.slice(0, 2);
-  const leadVoucher = vouchers[0] ?? null;
-
   const showOffersSection =
     loadingVouchers ||
     loadingSale ||
@@ -323,187 +334,22 @@ export default function HomePage() {
 
   return (
     <PageTransition className="pb-16">
-      {/* Hero Banner — 2-Column Fresh Glass */}
-      <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8 lg:pt-7">
-        <div className="relative overflow-hidden rounded-[2rem] bg-slate-950 shadow-xl shadow-teal-950/15">
-          {/* Background image & layered fresh glass lighting */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/uploads/products/banner.jpg"
-            alt="Banner Shop Giải Khát"
-            className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
-          />
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-950/92 via-teal-950/82 to-teal-900/55" />
-          <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-teal-400/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-orange-400/15 blur-3xl" />
+      {/* 1. Interactive 3-Slide Hero Showcase with Mouse Parallax & Progress Bars */}
+      <HeroShowcaseSlider
+        bestSellers={bestSellers}
+        saleProducts={saleProducts}
+        vouchers={vouchers}
+      />
 
-          <div className="relative z-10 grid grid-cols-1 items-center gap-8 px-6 py-11 sm:px-10 lg:grid-cols-12 lg:px-12 lg:py-14">
-            {/* Left Copy & CTAs */}
-            <div className="lg:col-span-7">
-              <Badge className="mb-4 w-fit rounded-full border border-teal-300/30 bg-teal-400/15 px-3.5 py-1 text-xs font-semibold text-teal-100 backdrop-blur-md">
-                <Sparkles className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
-                Shop Giải Khát · Đồ uống tươi mát mỗi ngày
-              </Badge>
+      {/* 2. Infinite Brand Marquee */}
+      <BrandMarquee brands={brands} />
 
-              <h1 className="max-w-xl text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[3.1rem]">
-                Giải nhiệt sảng khoái,{" "}
-                <span className="bg-gradient-to-r from-teal-300 via-emerald-200 to-orange-200 bg-clip-text text-transparent">
-                  giao lạnh tận nơi
-                </span>
-              </h1>
-
-              <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-200/90 sm:text-base">
-                Đầy đủ nước ngọt, trà đóng chai, cà phê lon, nước tăng lực và
-                nước suối chính hãng. Đặt nhanh online, thanh toán linh hoạt
-                bằng COD, VietQR hoặc VNPay.
-              </p>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Button
-                  asChild
-                  variant="accent"
-                  size="lg"
-                  className="btn-shimmer rounded-xl font-bold shadow-lg shadow-orange-950/30"
-                >
-                  <Link href="/products">
-                    Khám phá ngay
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="rounded-xl border-white/25 bg-white/10 text-white backdrop-blur-md hover:border-white/40 hover:bg-white/20 hover:text-white"
-                >
-                  <Link href="/products?onSaleOnly=true">
-                    <Tag className="h-4 w-4" aria-hidden="true" />
-                    Xem ưu đãi thật
-                  </Link>
-                </Button>
-              </div>
-
-              <div className="mt-8 flex flex-wrap items-center gap-2.5 text-xs font-medium text-teal-50/95">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 backdrop-blur-sm">
-                  <Truck className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
-                  Freeship từ 200.000 đ
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 backdrop-blur-sm">
-                  <ShieldCheck
-                    className="h-3.5 w-3.5 text-emerald-300"
-                    aria-hidden="true"
-                  />
-                  Chính hãng 100%
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 backdrop-blur-sm">
-                  <CreditCard
-                    className="h-3.5 w-3.5 text-orange-300"
-                    aria-hidden="true"
-                  />
-                  COD · VietQR · VNPay
-                </span>
-              </div>
-            </div>
-
-            {/* Right Floating Real Product & Voucher Showcase (desktop) */}
-            <div className="hidden lg:col-span-5 lg:flex lg:flex-col lg:gap-3.5">
-              {heroSpotlight.length > 0 ? (
-                <div className="grid grid-cols-2 gap-3.5">
-                  {heroSpotlight.map((item, idx) => {
-                    const discountPercent = calcDiscountPercent(
-                      item.unitPrice,
-                      item.salePrice
-                    );
-                    const hasRealDiscount =
-                      discountPercent !== null && item.salePrice != null;
-                    const price = hasRealDiscount
-                      ? (item.salePrice as number)
-                      : item.unitPrice;
-
-                    return (
-                      <Link
-                        key={item.id}
-                        href={`/products/${item.slug}`}
-                        className={cn(
-                          "group rounded-2xl border border-white/20 bg-white/12 p-3 text-white shadow-xl backdrop-blur-md transition-all duration-300 hover:border-white/35 hover:bg-white/18",
-                          idx === 0
-                            ? "animate-float-slow"
-                            : "animate-float-delayed mt-5"
-                        )}
-                      >
-                        <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white/95 p-3">
-                          {item.imageUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={item.imageUrl}
-                              alt={item.name}
-                              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                            />
-                          ) : (
-                            <Package
-                              className="h-10 w-10 text-slate-300"
-                              aria-hidden="true"
-                            />
-                          )}
-                          {hasRealDiscount && (
-                            <span className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
-                              -{discountPercent}%
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-2.5 line-clamp-1 text-xs font-semibold text-white">
-                          {item.name}
-                        </p>
-                        <div className="mt-1 flex items-center justify-between gap-2">
-                          <span className="text-sm font-bold text-teal-200 tabular-nums">
-                            {formatVnd(price)}
-                          </span>
-                          <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] text-teal-50">
-                            {item.unitName}
-                          </span>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-3.5">
-                  <div className="h-48 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md" />
-                  <div className="mt-5 h-48 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md" />
-                </div>
-              )}
-
-              {leadVoucher && (
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-orange-300/35 bg-gradient-to-r from-orange-500/20 via-amber-500/15 to-white/10 px-4 py-3 text-white backdrop-blur-md">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-400/25 text-orange-200">
-                      <TicketPercent className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-orange-100">
-                        Mã ưu đãi: {leadVoucher.code}
-                      </p>
-                      <p className="truncate text-[11px] text-slate-200/85">
-                        {leadVoucher.name}
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href="#uu-dai"
-                    className="shrink-0 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/25"
-                  >
-                    Lấy mã
-                  </Link>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Beverage Group quick-filter grid */}
+      {/* 3. Beverage Group quick-filter grid */}
       <FadeIn className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-5 flex items-end justify-between gap-4">
+        <div
+          id="nhom-do-uong"
+          className="mb-5 flex items-end justify-between gap-4"
+        >
           <div>
             <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
               Nhóm đồ uống
@@ -547,7 +393,7 @@ export default function HomePage() {
                   >
                     <span
                       className={cn(
-                        "flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-200 group-hover:scale-105",
+                        "flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-200 group-hover:scale-110 group-hover:-rotate-3",
                         theme.badgeBg,
                         theme.badgeText
                       )}
@@ -565,7 +411,12 @@ export default function HomePage() {
         )}
       </FadeIn>
 
-      {/* Real Offers & Active Vouchers */}
+      {/* 4. Asymmetric Mood Bento Showcase */}
+      <FadeIn delay={0.04}>
+        <MoodBentoShowcase groups={groups} products={bestSellers} />
+      </FadeIn>
+
+      {/* 5. Real Offers & Active Vouchers */}
       {showOffersSection && (
         <FadeIn
           delay={0.05}
@@ -573,7 +424,7 @@ export default function HomePage() {
         >
           <div
             id="uu-dai"
-            className="fresh-mesh-bg rounded-[1.75rem] border border-orange-200/70 bg-white/90 p-5 shadow-xs sm:p-7"
+            className="fresh-mesh-bg rounded-[1.75rem] border border-orange-200/70 bg-white/95 p-5 shadow-xs sm:p-7"
           >
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -612,19 +463,16 @@ export default function HomePage() {
             {loadingSale ? (
               <ProductGridSkeleton count={4} />
             ) : saleProducts.length > 0 ? (
-              <StaggerGrid className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {saleProducts.map((product) => (
-                  <StaggerItem key={product.id}>
-                    <ProductCard product={product} />
-                  </StaggerItem>
-                ))}
-              </StaggerGrid>
+              <ProductCarousel
+                products={saleProducts}
+                ariaLabel="Slide sản phẩm đang giảm giá"
+              />
             ) : null}
           </div>
         </FadeIn>
       )}
 
-      {/* Featured / Best Selling */}
+      {/* 6. Featured / Best Selling with Interactive Slider / Grid Switch */}
       <FadeIn
         delay={0.08}
         className="mx-auto mt-12 max-w-7xl px-4 sm:px-6 lg:px-8"
@@ -635,16 +483,47 @@ export default function HomePage() {
               Sản phẩm nổi bật &amp; Bán chạy
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Các thức uống được khách hàng lựa chọn nhiều nhất tại cửa hàng
+              Các thức uống được khách hàng lựa chọn nhiều nhất — di chuột lên
+              ảnh để Xem nhanh
             </p>
           </div>
-          <Link
-            href="/products?sort=best_selling"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary-hover"
-          >
-            Xem thêm
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-xl border border-slate-200/90 bg-white p-0.5 text-xs shadow-xs">
+              <button
+                type="button"
+                onClick={() => setBestSellerView("slider")}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-semibold transition-colors cursor-pointer",
+                  bestSellerView === "slider"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                )}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Slide ngang
+              </button>
+              <button
+                type="button"
+                onClick={() => setBestSellerView("grid")}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-semibold transition-colors cursor-pointer",
+                  bestSellerView === "grid"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                )}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Lưới
+              </button>
+            </div>
+            <Link
+              href="/products?sort=best_selling"
+              className="inline-flex items-center gap-1 pl-2 text-sm font-semibold text-primary transition-colors hover:text-primary-hover"
+            >
+              Xem thêm
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
 
         {loadingBestSellers ? (
@@ -658,9 +537,14 @@ export default function HomePage() {
               <Link href="/products">Mở danh mục sản phẩm</Link>
             </Button>
           </div>
+        ) : bestSellerView === "slider" ? (
+          <ProductCarousel
+            products={bestSellers}
+            ariaLabel="Slide sản phẩm bán chạy"
+          />
         ) : (
           <StaggerGrid className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {bestSellers.map((product) => (
+            {bestSellers.slice(0, 8).map((product) => (
               <StaggerItem key={product.id}>
                 <ProductCard product={product} />
               </StaggerItem>
@@ -669,7 +553,7 @@ export default function HomePage() {
         )}
       </FadeIn>
 
-      {/* Storefront Trust Highlights */}
+      {/* 7. Storefront Trust Highlights */}
       <FadeIn
         delay={0.1}
         className="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8"
