@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import {
@@ -130,6 +130,30 @@ describe("ProductCard", () => {
     expect(items).toHaveLength(1);
     expect(items[0].productId).toBe(baseProduct.id);
     expect(items[0].quantity).toBe(1);
+  });
+
+  it("shows temporary 'Đã thêm' feedback after clicking and resets cleanly", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<ProductCard product={baseProduct} />);
+      fireEvent.click(screen.getByRole("button", { name: /Thêm vào giỏ/i }));
+      expect(screen.getByRole("button", { name: /Đã thêm/i })).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(1300);
+      });
+      expect(
+        screen.getByRole("button", { name: /Thêm vào giỏ/i })
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: /Thêm vào giỏ/i }));
+      unmount();
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

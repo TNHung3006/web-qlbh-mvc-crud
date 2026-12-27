@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import type { ProductGroupDto } from "@/types/api";
 
@@ -15,13 +15,13 @@ export function Footer() {
   });
 
   return (
-    <footer className="mt-auto border-t border-slate-200 bg-white">
+    <footer className="mt-auto border-t border-slate-200/80 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-teal-700 text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 via-primary to-teal-700 text-white shadow-sm shadow-teal-600/20">
                 <svg
                   viewBox="0 0 24 24"
                   className="h-5 w-5"
@@ -44,14 +44,24 @@ export function Footer() {
               Cửa hàng chuyên cung cấp nước giải khát chính hãng, bảo quản lạnh
               tươi mát và giao hàng nhanh tận nơi mỗi ngày.
             </p>
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {["COD", "VietQR", "VNPay"].map((method) => (
+                <span
+                  key={method}
+                  className="inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                >
+                  {method}
+                </span>
+              ))}
+            </div>
           </div>
 
           {/* Categories */}
           <div>
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
               Danh mục đồ uống
             </h3>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+            <ul className="mt-3.5 space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link
                   href="/products"
@@ -91,10 +101,10 @@ export function Footer() {
 
           {/* Policies */}
           <div>
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
               Hỗ trợ khách hàng
             </h3>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+            <ul className="mt-3.5 space-y-2 text-sm text-muted-foreground">
               <li>Miễn phí giao hàng cho đơn từ 200.000 đ</li>
               <li>Phí giao hàng tiêu chuẩn: 20.000 đ</li>
               <li>Thanh toán COD, VietQR &amp; VNPay an toàn</li>
@@ -102,9 +112,9 @@ export function Footer() {
               <li>
                 <Link
                   href="/orders"
-                  className="transition-colors hover:text-primary"
+                  className="font-medium text-primary transition-colors hover:text-primary-hover"
                 >
-                  Tra cứu đơn hàng của tôi
+                  Tra cứu đơn hàng của tôi →
                 </Link>
               </li>
             </ul>
@@ -112,30 +122,32 @@ export function Footer() {
 
           {/* Contact */}
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Liên hệ</h3>
-            <ul className="mt-3 space-y-2.5 text-sm text-muted-foreground">
-              <li className="flex items-start gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+              Liên hệ
+            </h3>
+            <ul className="mt-3.5 space-y-2.5 text-sm text-muted-foreground">
+              <li className="flex items-start gap-2.5">
                 <MapPin
                   className="mt-0.5 h-4 w-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
                 <span>123 Đường Nguyễn Huệ, TP. Hồ Chí Minh</span>
               </li>
-              <li className="flex items-center gap-2">
+              <li className="flex items-center gap-2.5">
                 <Phone
                   className="h-4 w-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
                 <span>1900 6868</span>
               </li>
-              <li className="flex items-center gap-2">
+              <li className="flex items-center gap-2.5">
                 <Mail
                   className="h-4 w-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
                 <span>cskh@shopgiaikhat.vn</span>
               </li>
-              <li className="flex items-center gap-2">
+              <li className="flex items-center gap-2.5">
                 <Clock
                   className="h-4 w-4 shrink-0 text-primary"
                   aria-hidden="true"
@@ -146,9 +158,12 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-6 text-xs text-muted-foreground sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-6 text-xs text-muted-foreground sm:flex-row">
           <p>© {new Date().getFullYear()} Shop Giải Khát. Bảo lưu mọi quyền.</p>
-          <p>Hương vị tươi mát · Chính hãng 100% · Giao nhanh nội thành</p>
+          <p className="inline-flex items-center gap-1.5 text-slate-500">
+            <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            Đồ uống chính hãng · Giao lạnh mỗi ngày
+          </p>
         </div>
       </div>
     </footer>

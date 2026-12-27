@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
   LayoutDashboard,
@@ -20,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { apiClient, buildQueryString } from "@/lib/api-client";
 import { calcDiscountPercent, formatVnd, getUserRoleLabel } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCartStore } from "@/stores/cart-store";
 import { Button } from "@/components/ui/button";
@@ -46,9 +48,9 @@ function BrandLogo() {
   return (
     <Link
       href="/"
-      className="flex shrink-0 items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+      className="group flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-teal-700 text-white shadow-sm shadow-teal-600/25">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 via-primary to-teal-700 text-white shadow-md shadow-teal-600/25 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-105">
         <svg
           viewBox="0 0 24 24"
           className="h-5 w-5"
@@ -77,6 +79,7 @@ function BrandLogo() {
 
 export function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
   const isInitialized = useAuthStore((s) => s.isInitialized);
   const logout = useAuthStore((s) => s.logout);
@@ -85,6 +88,7 @@ export function Navbar() {
   const setDrawerOpen = useCartStore((s) => s.setDrawerOpen);
 
   const [mounted, setMounted] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
@@ -93,6 +97,12 @@ export function Navbar() {
 
   React.useEffect(() => {
     setMounted(true);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 16);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   React.useEffect(() => {
@@ -160,8 +170,20 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+    <header
+      className={cn(
+        "glass-surface sticky top-0 z-40 border-b transition-all duration-200",
+        scrolled
+          ? "border-slate-200/90 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.18)]"
+          : "border-slate-200/60"
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 transition-all duration-200 sm:px-6 lg:px-8",
+          scrolled ? "h-14" : "h-16"
+        )}
+      >
         <div className="flex items-center gap-2">
           <Button
             type="button"
@@ -201,7 +223,7 @@ export function Navbar() {
               }}
               placeholder="Tìm nước ngọt, trà, cà phê, tăng lực..."
               aria-label="Tìm kiếm sản phẩm"
-              className="h-10 rounded-full border-slate-200 bg-slate-50 pl-10 pr-9 text-sm transition-colors focus-visible:bg-white"
+              className="h-10 rounded-full border-slate-200/90 bg-slate-100/70 pl-10 pr-9 text-sm shadow-none transition-all focus-visible:bg-white focus-visible:shadow-sm"
             />
             {searchTerm && (
               <button
@@ -212,99 +234,108 @@ export function Navbar() {
                   setDebouncedSearch("");
                   setSearchOpen(false);
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </form>
 
-          {searchOpen && searchTerm.trim().length > 0 && (
-            <div className="absolute inset-x-0 top-12 z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
-              {isSearching || searchTerm.trim() !== debouncedSearch ? (
-                <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-muted-foreground">
-                  <Loader2
-                    className="h-4 w-4 animate-spin text-primary"
-                    aria-hidden="true"
-                  />
-                  Đang tìm sản phẩm...
-                </div>
-              ) : suggestions.length === 0 ? (
-                <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-                  Không tìm thấy đồ uống phù hợp với &ldquo;{debouncedSearch}&rdquo;
-                </div>
-              ) : (
-                <div>
-                  <ul className="divide-y divide-slate-100">
-                    {suggestions.map((product) => {
-                      const discountPercent = calcDiscountPercent(
-                        product.unitPrice,
-                        product.salePrice
-                      );
-                      const hasRealDiscount =
-                        discountPercent !== null && product.salePrice != null;
-                      const displayPrice = hasRealDiscount
-                        ? (product.salePrice as number)
-                        : product.unitPrice;
+          <AnimatePresence>
+            {searchOpen && searchTerm.trim().length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute inset-x-0 top-12 z-50 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 shadow-2xl shadow-slate-900/12 backdrop-blur-md"
+              >
+                {isSearching || searchTerm.trim() !== debouncedSearch ? (
+                  <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-muted-foreground">
+                    <Loader2
+                      className="h-4 w-4 animate-spin text-primary"
+                      aria-hidden="true"
+                    />
+                    Đang tìm sản phẩm...
+                  </div>
+                ) : suggestions.length === 0 ? (
+                  <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+                    Không tìm thấy đồ uống phù hợp với &ldquo;{debouncedSearch}
+                    &rdquo;
+                  </div>
+                ) : (
+                  <div>
+                    <ul className="divide-y divide-slate-100">
+                      {suggestions.map((product) => {
+                        const discountPercent = calcDiscountPercent(
+                          product.unitPrice,
+                          product.salePrice
+                        );
+                        const hasRealDiscount =
+                          discountPercent !== null && product.salePrice != null;
+                        const displayPrice = hasRealDiscount
+                          ? (product.salePrice as number)
+                          : product.unitPrice;
 
-                      return (
-                        <li key={product.id}>
-                          <Link
-                            href={`/products/${product.slug}`}
-                            onClick={() => setSearchOpen(false)}
-                            className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-teal-50/60"
-                          >
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-50 p-1">
-                              {product.imageUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={product.imageUrl}
-                                  alt={product.name}
-                                  className="h-full w-full object-contain"
-                                />
-                              ) : (
-                                <Package
-                                  className="h-5 w-5 text-slate-300"
-                                  aria-hidden="true"
-                                />
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-slate-900">
-                                {product.name}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {product.brandName} · {product.unitName}
-                              </p>
-                            </div>
-                            <div className="shrink-0 text-right">
-                              <p className="text-sm font-bold text-primary-hover tabular-nums">
-                                {formatVnd(displayPrice)}
-                              </p>
-                              {hasRealDiscount && (
-                                <p className="text-[11px] font-semibold text-accent">
-                                  -{discountPercent}%
+                        return (
+                          <li key={product.id}>
+                            <Link
+                              href={`/products/${product.slug}`}
+                              onClick={() => setSearchOpen(false)}
+                              className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-teal-50/60"
+                            >
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-1">
+                                {product.imageUrl ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={product.imageUrl}
+                                    alt={product.name}
+                                    className="h-full w-full object-contain"
+                                  />
+                                ) : (
+                                  <Package
+                                    className="h-5 w-5 text-slate-300"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold text-slate-900">
+                                  {product.name}
                                 </p>
-                              )}
-                            </div>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <Link
-                    href={`/products?search=${encodeURIComponent(
-                      debouncedSearch
-                    )}`}
-                    onClick={() => setSearchOpen(false)}
-                    className="block border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-center text-xs font-semibold text-primary hover:bg-teal-50"
-                  >
-                    Xem tất cả kết quả cho &ldquo;{debouncedSearch}&rdquo;
-                  </Link>
-                </div>
-              )}
-            </div>
-          )}
+                                <p className="text-xs text-muted-foreground">
+                                  {product.brandName} · {product.unitName}
+                                </p>
+                              </div>
+                              <div className="shrink-0 text-right">
+                                <p className="text-sm font-bold text-primary-hover tabular-nums">
+                                  {formatVnd(displayPrice)}
+                                </p>
+                                {hasRealDiscount && (
+                                  <p className="text-[11px] font-semibold text-accent">
+                                    -{discountPercent}%
+                                  </p>
+                                )}
+                              </div>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <Link
+                      href={`/products?search=${encodeURIComponent(
+                        debouncedSearch
+                      )}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="block border-t border-slate-100 bg-slate-50/90 px-4 py-2.5 text-center text-xs font-semibold text-primary transition-colors hover:bg-teal-50"
+                    >
+                      Xem tất cả kết quả cho &ldquo;{debouncedSearch}&rdquo;
+                    </Link>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Right actions */}
@@ -314,7 +345,7 @@ export function Navbar() {
               asChild
               variant="outline"
               size="sm"
-              className="hidden rounded-full border-primary/30 text-primary-hover hover:bg-teal-50 xl:inline-flex"
+              className="hidden rounded-full border-teal-200/90 bg-teal-50/60 text-teal-800 hover:bg-teal-100/70 xl:inline-flex"
             >
               <Link href="/admin">
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
@@ -329,7 +360,7 @@ export function Navbar() {
             size="sm"
             onClick={() => setDrawerOpen(true)}
             aria-label="Mở giỏ hàng"
-            className="relative h-10 rounded-full border-slate-200 px-3 hover:border-primary/40 hover:bg-teal-50/50"
+            className="relative h-10 rounded-full border-slate-200/90 bg-white/90 px-3.5 hover:border-teal-300 hover:bg-teal-50/50"
           >
             <ShoppingCart
               className="h-4 w-4 text-primary-hover"
@@ -339,23 +370,29 @@ export function Navbar() {
               Giỏ hàng
             </span>
             {totalCartItems > 0 && (
-              <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-white tabular-nums">
+              <motion.span
+                key={totalCartItems}
+                initial={{ scale: 0.65 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 500, damping: 22 }}
+                className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gradient-to-r from-orange-500 to-accent px-1.5 text-[11px] font-bold text-white shadow-xs tabular-nums"
+              >
                 {totalCartItems > 99 ? "99+" : totalCartItems}
-              </span>
+              </motion.span>
             )}
           </Button>
 
           {!isInitialized ? (
-            <div className="hidden h-10 w-24 animate-pulse rounded-full bg-slate-100 sm:block" />
+            <div className="skeleton-shimmer hidden h-10 w-24 rounded-full sm:block" />
           ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-10 gap-2 rounded-full pl-2 pr-3 hover:bg-slate-100"
+                  className="h-10 gap-2 rounded-full pl-2 pr-3 hover:bg-slate-100/80"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary-hover">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-teal-500/20 to-emerald-500/20 text-xs font-bold text-teal-800 ring-1 ring-teal-500/20">
                     {user.fullName.charAt(0).toUpperCase()}
                   </span>
                   <span className="hidden max-w-[120px] truncate text-sm font-semibold text-slate-800 sm:inline">
@@ -430,18 +467,23 @@ export function Navbar() {
       {/* Beverage group navigation strip (desktop) */}
       <nav
         aria-label="Danh mục đồ uống"
-        className="hidden border-t border-slate-100 bg-slate-50/70 lg:block"
+        className="hidden border-t border-slate-100/90 bg-white/60 lg:block"
       >
         <div className="mx-auto flex h-10 max-w-7xl items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
           <Link
             href="/products"
-            className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-primary"
+            className={cn(
+              "shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-all",
+              pathname === "/products"
+                ? "bg-teal-50 text-teal-800"
+                : "text-slate-700 hover:bg-slate-100/80 hover:text-primary"
+            )}
           >
             Tất cả sản phẩm
           </Link>
           <Link
             href="/products?onSaleOnly=true"
-            className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-accent transition-colors hover:bg-orange-50"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-accent transition-all hover:bg-orange-50"
           >
             <Tag className="h-3 w-3" aria-hidden="true" />
             Đang giảm giá
@@ -450,7 +492,7 @@ export function Navbar() {
             <Link
               key={group.id}
               href={`/products?groupId=${group.id}`}
-              className="shrink-0 rounded-full px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-white hover:text-primary"
+              className="shrink-0 rounded-full px-3 py-1 text-xs font-medium text-slate-600 transition-all hover:bg-teal-50/70 hover:text-teal-800"
             >
               {group.name}
             </Link>
@@ -460,7 +502,10 @@ export function Navbar() {
 
       {/* Mobile menu Sheet */}
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-        <SheetContent side="left" className="flex w-[86vw] max-w-xs flex-col gap-5 overflow-y-auto p-5">
+        <SheetContent
+          side="left"
+          className="flex w-[86vw] max-w-xs flex-col gap-5 overflow-y-auto p-5"
+        >
           <SheetHeader className="text-left">
             <SheetTitle>
               <BrandLogo />
@@ -491,14 +536,14 @@ export function Navbar() {
             <Link
               href="/products"
               onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-2.5 py-2 text-sm font-semibold text-slate-800 hover:bg-teal-50 hover:text-primary"
+              className="block rounded-xl px-2.5 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-teal-50 hover:text-primary"
             >
               Tất cả sản phẩm
             </Link>
             <Link
               href="/products?onSaleOnly=true"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold text-accent hover:bg-orange-50"
+              className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold text-accent transition-colors hover:bg-orange-50"
             >
               <Tag className="h-4 w-4" aria-hidden="true" />
               Đang giảm giá
@@ -508,7 +553,7 @@ export function Navbar() {
                 key={group.id}
                 href={`/products?groupId=${group.id}`}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="block rounded-xl px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
               >
                 {group.name}
               </Link>
