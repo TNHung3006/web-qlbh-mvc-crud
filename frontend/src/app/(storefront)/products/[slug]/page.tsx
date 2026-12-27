@@ -22,6 +22,12 @@ import { apiClient } from "@/lib/api-client";
 import { calcDiscountPercent, formatVnd } from "@/lib/format";
 import { useCartStore } from "@/stores/cart-store";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import {
+  FadeIn,
+  PageTransition,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -148,7 +154,7 @@ export default function ProductDetailPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <PageTransition className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
@@ -182,23 +188,23 @@ export default function ProductDetailPage() {
       </nav>
 
       {/* Main Product Detail Card */}
-      <section className="grid grid-cols-1 gap-8 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-7 lg:grid-cols-2 lg:gap-10 lg:p-9">
+      <section className="grid grid-cols-1 gap-8 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 lg:grid-cols-2 lg:gap-10 lg:p-9">
         {/* Image showcase */}
-        <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-slate-50 p-6 sm:p-10">
+        <div className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-slate-50 via-white to-teal-50/50 p-6 ring-1 ring-slate-100 sm:p-10">
           {product.imageUrl && !imgError ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={product.imageUrl}
               alt={product.name}
               onError={() => setImgError(true)}
-              className="h-full w-full object-contain"
+              className="h-full w-full object-contain drop-shadow-[0_14px_24px_rgba(15,23,42,0.1)] transition-transform duration-300 ease-out group-hover:scale-105"
             />
           ) : (
             <Package className="h-24 w-24 text-slate-300" aria-hidden="true" />
           )}
 
           {hasRealDiscount && (
-            <Badge className="absolute left-4 top-4 rounded-full bg-accent px-3 py-1 text-sm font-bold text-white shadow-sm">
+            <Badge className="absolute left-4 top-4 rounded-full border-0 bg-gradient-to-r from-orange-500 to-accent px-3 py-1 text-sm font-bold text-white shadow-md shadow-orange-600/25">
               -{discountPercent}%
             </Badge>
           )}
@@ -234,7 +240,7 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Price block */}
-          <div className="mt-5 rounded-2xl bg-slate-50 p-4 sm:p-5">
+          <div className="mt-5 rounded-2xl border border-teal-100/80 bg-gradient-to-r from-teal-50/55 via-slate-50 to-orange-50/40 p-4 sm:p-5">
             <div className="flex flex-wrap items-baseline gap-3">
               <span
                 className={
@@ -375,7 +381,7 @@ export default function ProductDetailPage() {
                 size="lg"
                 disabled={isOutOfStock}
                 onClick={handleBuyNow}
-                className="rounded-xl font-bold"
+                className="btn-shimmer rounded-xl font-bold"
               >
                 <Zap className="h-4 w-4" aria-hidden="true" />
                 Mua ngay
@@ -408,36 +414,38 @@ export default function ProductDetailPage() {
       </section>
 
       {/* Description */}
-      <section className="mt-8 rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8">
+      <FadeIn className="mt-8 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
         <h2 className="text-lg font-bold text-slate-900">Mô tả sản phẩm</h2>
         <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
           {product.description?.trim()
             ? product.description
             : `${product.name} — sản phẩm thuộc nhóm ${product.groupName} từ thương hiệu ${product.brandName}, đóng gói chuẩn ${product.unitName}. Bảo quản nơi khô ráo, thoáng mát và ngon hơn khi uống lạnh.`}
         </p>
-      </section>
+      </FadeIn>
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (
-        <section className="mt-10">
+        <FadeIn className="mt-10">
           <div className="mb-5 flex items-center justify-between">
             <h2 className="text-xl font-bold tracking-tight text-slate-900">
               Sản phẩm cùng loại
             </h2>
             <Link
               href={`/products?categoryId=${product.categoryId}`}
-              className="text-sm font-semibold text-primary hover:text-primary-hover"
+              className="text-sm font-semibold text-primary transition-colors hover:text-primary-hover"
             >
               Xem tất cả
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+          <StaggerGrid className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
             {relatedProducts.map((related) => (
-              <ProductCard key={related.id} product={related} />
+              <StaggerItem key={related.id}>
+                <ProductCard product={related} />
+              </StaggerItem>
             ))}
-          </div>
-        </section>
+          </StaggerGrid>
+        </FadeIn>
       )}
-    </div>
+    </PageTransition>
   );
 }

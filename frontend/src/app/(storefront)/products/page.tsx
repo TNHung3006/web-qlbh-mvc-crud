@@ -15,6 +15,11 @@ import {
 import { apiClient, buildQueryString } from "@/lib/api-client";
 import { formatVnd } from "@/lib/format";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import {
+  PageTransition,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -429,9 +434,9 @@ function CatalogContent() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <PageTransition className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       {/* Header breadcrumb & title */}
-      <div className="mb-6">
+      <div className="fresh-mesh-bg mb-6 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
         <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
           <Link href="/" className="hover:text-primary">
             Trang chủ
@@ -498,7 +503,7 @@ function CatalogContent() {
       <div className="flex flex-col gap-6 lg:flex-row">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block lg:w-64 lg:shrink-0">
-          <div className="sticky top-28 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+          <div className="sticky top-28 rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-xs backdrop-blur-xs">
             <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
               <SlidersHorizontal
                 className="h-4 w-4 text-primary"
@@ -573,7 +578,7 @@ function CatalogContent() {
               </Button>
             </div>
           ) : (
-            <div
+            <StaggerGrid
               className={
                 isFetching
                   ? "grid grid-cols-2 gap-3 opacity-70 transition-opacity sm:gap-4 md:grid-cols-3 xl:grid-cols-4"
@@ -581,9 +586,11 @@ function CatalogContent() {
               }
             >
               {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <StaggerItem key={product.id}>
+                  <ProductCard product={product} />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           )}
 
           {/* Pagination */}
@@ -662,7 +669,7 @@ function CatalogContent() {
           {filterForm}
         </SheetContent>
       </Sheet>
-    </div>
+    </PageTransition>
   );
 }
 
