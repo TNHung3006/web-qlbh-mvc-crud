@@ -11,6 +11,11 @@ import {
 import { toast } from "sonner";
 import { apiClient, ApiError, buildQueryString } from "@/lib/api-client";
 import {
+  AdminEmptyState,
+  AdminPageHeader,
+  AdminTableSkeleton,
+} from "@/components/admin/AdminPrimitives";
+import {
   formatDateTime,
   getInventoryReasonLabel,
 } from "@/lib/format";
@@ -29,7 +34,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -131,24 +135,20 @@ export default function AdminInventoryPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Nhật ký tồn kho & Cảnh báo
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Theo dõi mọi biến động xuất/nhập kho (Ledger) và kiểm kê điều chỉnh tồn thủ công.
-          </p>
-        </div>
-        <Button
-          type="button"
-          className="rounded-xl"
-          onClick={() => openAdjustModal()}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          Điều chỉnh kho thủ công
-        </Button>
-      </div>
+      <AdminPageHeader
+        title="Nhật ký tồn kho & Cảnh báo"
+        description="Theo dõi mọi biến động xuất/nhập kho (Ledger) và kiểm kê điều chỉnh tồn thủ công."
+        actions={
+          <Button
+            type="button"
+            className="rounded-xl"
+            onClick={() => openAdjustModal()}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            Điều chỉnh kho thủ công
+          </Button>
+        }
+      />
 
       <Tabs defaultValue="low-stock" className="space-y-4">
         <TabsList>
@@ -163,17 +163,17 @@ export default function AdminInventoryPage() {
         </TabsList>
 
         <TabsContent value="low-stock">
-          <Card className="rounded-2xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-0">
               {loadingLowStock ? (
-                <div className="space-y-3 p-6">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <Skeleton key={i} className="h-12 w-full rounded-xl" />
-                  ))}
-                </div>
+                <AdminTableSkeleton rows={5} cols={4} />
               ) : lowStock.length === 0 ? (
-                <div className="py-14 text-center text-sm text-muted-foreground">
-                  Tất cả sản phẩm đều còn tồn kho trên ngưỡng cảnh báo.
+                <div className="p-6">
+                  <AdminEmptyState
+                    icon={AlertTriangle}
+                    title="Tồn kho đang an toàn"
+                    description="Tất cả sản phẩm đều còn tồn kho trên ngưỡng cảnh báo."
+                  />
                 </div>
               ) : (
                 <Table>
@@ -249,17 +249,17 @@ export default function AdminInventoryPage() {
             </select>
           </div>
 
-          <Card className="rounded-2xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-0">
               {loadingLedger ? (
-                <div className="space-y-3 p-6">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} className="h-12 w-full rounded-xl" />
-                  ))}
-                </div>
+                <AdminTableSkeleton rows={6} cols={5} />
               ) : transactions.length === 0 ? (
-                <div className="py-14 text-center text-sm text-muted-foreground">
-                  Chưa có bản ghi biến động tồn kho nào.
+                <div className="p-6">
+                  <AdminEmptyState
+                    icon={History}
+                    title="Chưa có biến động tồn kho"
+                    description="Các phiếu nhập, đơn bán và điều chỉnh kho sẽ hiển thị tại đây."
+                  />
                 </div>
               ) : (
                 <div className="overflow-x-auto">

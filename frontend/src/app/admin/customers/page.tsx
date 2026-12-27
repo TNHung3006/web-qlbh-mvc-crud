@@ -2,8 +2,14 @@
 
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Eye, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Search, Users } from "lucide-react";
 import { apiClient, buildQueryString } from "@/lib/api-client";
+import {
+  AdminEmptyState,
+  AdminFilterBar,
+  AdminPageHeader,
+  AdminTableSkeleton,
+} from "@/components/admin/AdminPrimitives";
 import {
   formatDateTime,
   formatVnd,
@@ -81,40 +87,34 @@ export default function AdminCustomersPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Danh sách khách hàng
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Tra cứu thông tin liên hệ, địa chỉ giao hàng và lịch sử đơn hàng của khách.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Danh sách khách hàng"
+        description="Tra cứu thông tin liên hệ, địa chỉ giao hàng và lịch sử đơn hàng của khách."
+      />
 
-      <Card className="rounded-2xl">
-        <CardContent className="p-4">
-          <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tên, SĐT, email hoặc tài khoản..."
-              className="pl-9"
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <AdminFilterBar>
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm tên, SĐT, email hoặc tài khoản..."
+            className="pl-9"
+          />
+        </div>
+      </AdminFilterBar>
 
-      <Card className="rounded-2xl">
+      <Card className="overflow-hidden rounded-2xl">
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="space-y-3 p-6">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-xl" />
-              ))}
-            </div>
+            <AdminTableSkeleton rows={6} cols={6} />
           ) : customers.length === 0 ? (
-            <div className="py-14 text-center text-sm text-muted-foreground">
-              Không tìm thấy khách hàng nào.
+            <div className="p-6">
+              <AdminEmptyState
+                icon={Users}
+                title="Không tìm thấy khách hàng nào"
+                description="Thử tìm kiếm bằng tên, số điện thoại hoặc email khác."
+              />
             </div>
           ) : (
             <div className="overflow-x-auto">

@@ -4,6 +4,7 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
+  ClipboardList,
   Eye,
   Loader2,
   Plus,
@@ -12,6 +13,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, ApiError, buildQueryString } from "@/lib/api-client";
+import {
+  AdminEmptyState,
+  AdminPageHeader,
+  AdminTableSkeleton,
+} from "@/components/admin/AdminPrimitives";
 import {
   formatDateTime,
   formatVnd,
@@ -31,7 +37,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -232,48 +237,48 @@ export default function AdminPurchasesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Phiếu nhập hàng
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Tạo phiếu nhập nhiều mặt hàng trên 1 màn hình và xác nhận nhập kho tự động cập nhật tồn & giá vốn.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            aria-label="Lọc trạng thái phiếu nhập"
-            className="h-10 rounded-xl border border-input bg-white px-3 text-sm"
-            value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value as PurchaseOrderStatus | "")
-            }
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="Draft">Bản nháp</option>
-            <option value="Ordered">Đã đặt hàng</option>
-            <option value="Received">Đã nhập kho</option>
-            <option value="Cancelled">Đã hủy</option>
-          </select>
-          <Button type="button" className="rounded-xl" onClick={openCreateModal}>
-            <Plus className="h-4 w-4" />
-            Tạo phiếu nhập
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Phiếu nhập hàng"
+        description="Tạo phiếu nhập nhiều mặt hàng trên 1 màn hình và xác nhận nhập kho tự động cập nhật tồn & giá vốn."
+        actions={
+          <>
+            <select
+              aria-label="Lọc trạng thái phiếu nhập"
+              className="h-10 rounded-xl border border-input bg-white px-3 text-sm"
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as PurchaseOrderStatus | "")
+              }
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="Draft">Bản nháp</option>
+              <option value="Ordered">Đã đặt hàng</option>
+              <option value="Received">Đã nhập kho</option>
+              <option value="Cancelled">Đã hủy</option>
+            </select>
+            <Button
+              type="button"
+              className="rounded-xl"
+              onClick={openCreateModal}
+            >
+              <Plus className="h-4 w-4" />
+              Tạo phiếu nhập
+            </Button>
+          </>
+        }
+      />
 
-      <Card className="rounded-2xl">
+      <Card className="overflow-hidden rounded-2xl">
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="space-y-3 p-6">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-xl" />
-              ))}
-            </div>
+            <AdminTableSkeleton rows={5} cols={6} />
           ) : purchaseOrders.length === 0 ? (
-            <div className="py-14 text-center text-sm text-muted-foreground">
-              Chưa có phiếu nhập hàng nào.
+            <div className="p-6">
+              <AdminEmptyState
+                icon={ClipboardList}
+                title="Chưa có phiếu nhập hàng nào"
+                description="Tạo phiếu nhập đầu tiên để bổ sung tồn kho từ nhà cung cấp."
+              />
             </div>
           ) : (
             <div className="overflow-x-auto">

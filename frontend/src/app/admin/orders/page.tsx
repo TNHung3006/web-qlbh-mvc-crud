@@ -9,6 +9,7 @@ import {
   Eye,
   Loader2,
   Printer,
+  ReceiptText,
   RotateCcw,
   Search,
 } from "lucide-react";
@@ -27,6 +28,12 @@ import {
   getAllowedNextOrderStatuses,
 } from "@/lib/order-transitions";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  AdminEmptyState,
+  AdminFilterBar,
+  AdminPageHeader,
+  AdminTableSkeleton,
+} from "@/components/admin/AdminPrimitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,7 +56,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -219,29 +225,25 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Quản lý đơn bán hàng
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Hợp nhất đơn Online & POS, xem chi tiết món, xác nhận VietQR và in hóa đơn PDF.
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="rounded-xl"
-          onClick={() => refetch()}
-        >
-          Làm mới
-        </Button>
-      </div>
+      <AdminPageHeader
+        title="Quản lý đơn bán hàng"
+        description="Hợp nhất đơn Online & POS, xem chi tiết món, xác nhận VietQR và in hóa đơn PDF."
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-xl"
+            onClick={() => refetch()}
+          >
+            Làm mới
+          </Button>
+        }
+      />
 
       {/* Filters */}
-      <Card className="rounded-2xl">
-        <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <AdminFilterBar>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative lg:col-span-2">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
@@ -254,7 +256,7 @@ export default function AdminOrdersPage() {
 
           <select
             aria-label="Lọc kênh bán"
-            className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
+            className="h-10 rounded-xl border border-input bg-white px-3 text-sm"
             value={channel}
             onChange={(e) => {
               setChannel(e.target.value as SalesChannel | "");
@@ -268,7 +270,7 @@ export default function AdminOrdersPage() {
 
           <select
             aria-label="Lọc trạng thái đơn"
-            className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
+            className="h-10 rounded-xl border border-input bg-white px-3 text-sm"
             value={orderStatus}
             onChange={(e) => {
               setOrderStatus(e.target.value as OrderStatus | "");
@@ -286,7 +288,7 @@ export default function AdminOrdersPage() {
 
           <select
             aria-label="Lọc trạng thái thanh toán"
-            className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
+            className="h-10 rounded-xl border border-input bg-white px-3 text-sm"
             value={paymentStatus}
             onChange={(e) => {
               setPaymentStatus(e.target.value as PaymentStatus | "");
@@ -299,21 +301,21 @@ export default function AdminOrdersPage() {
             <option value="Failed">Thanh toán lỗi</option>
             <option value="Refunded">Đã hoàn tiền</option>
           </select>
-        </CardContent>
-      </Card>
+        </div>
+      </AdminFilterBar>
 
       {/* Orders Table */}
-      <Card className="rounded-2xl">
+      <Card className="overflow-hidden rounded-2xl">
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="space-y-3 p-6">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-xl" />
-              ))}
-            </div>
+            <AdminTableSkeleton rows={6} cols={7} />
           ) : orders.length === 0 ? (
-            <div className="py-14 text-center text-sm text-muted-foreground">
-              Không có đơn hàng nào khớp bộ lọc.
+            <div className="p-6">
+              <AdminEmptyState
+                icon={ReceiptText}
+                title="Không có đơn hàng nào khớp bộ lọc"
+                description="Thử xóa bộ lọc trạng thái hoặc tìm với từ khóa khác."
+              />
             </div>
           ) : (
             <div className="overflow-x-auto">

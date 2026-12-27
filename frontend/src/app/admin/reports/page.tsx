@@ -3,17 +3,26 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  CircleDollarSign,
   Download,
   FileSpreadsheet,
   FileText,
   Loader2,
+  Package,
   ShieldAlert,
+  TrendingUp,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, ApiError, buildQueryString } from "@/lib/api-client";
 import { formatVnd } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth-store";
 import { RevenueChart } from "@/components/admin/RevenueChart";
+import {
+  AdminFilterBar,
+  AdminKpiCard,
+  AdminPageHeader,
+} from "@/components/admin/AdminPrimitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -126,50 +135,45 @@ export default function AdminReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Báo cáo doanh thu & Lợi nhuận
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Tổng hợp doanh thu, giá vốn, lợi nhuận gộp từ đơn hoàn tất và xuất Excel/PDF.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-xl"
-            disabled={exporting !== null}
-            onClick={() => handleExport("excel")}
-          >
-            {exporting === "excel" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-            )}
-            Xuất Excel (.xlsx)
-          </Button>
-          <Button
-            type="button"
-            className="rounded-xl"
-            disabled={exporting !== null}
-            onClick={() => handleExport("pdf")}
-          >
-            {exporting === "pdf" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <FileText className="h-4 w-4" />
-            )}
-            Xuất Báo Cáo PDF
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Báo cáo doanh thu & Lợi nhuận"
+        description="Tổng hợp doanh thu, giá vốn, lợi nhuận gộp từ đơn hoàn tất và xuất Excel/PDF."
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-xl"
+              disabled={exporting !== null}
+              onClick={() => handleExport("excel")}
+            >
+              {exporting === "excel" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              )}
+              Xuất Excel (.xlsx)
+            </Button>
+            <Button
+              type="button"
+              className="rounded-xl"
+              disabled={exporting !== null}
+              onClick={() => handleExport("pdf")}
+            >
+              {exporting === "pdf" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileText className="h-4 w-4" />
+              )}
+              Xuất Báo Cáo PDF
+            </Button>
+          </>
+        }
+      />
 
       {/* Date Range Controls */}
-      <Card className="rounded-2xl">
-        <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
+      <AdminFilterBar>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="space-y-1">
             <Label htmlFor="fromDate">Từ ngày</Label>
             <Input
@@ -192,7 +196,7 @@ export default function AdminReportsPage() {
             <Label htmlFor="groupBy">Gom nhóm biểu đồ</Label>
             <select
               id="groupBy"
-              className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm"
+              className="h-10 w-full rounded-xl border border-input bg-white px-3 text-sm"
               value={groupBy}
               onChange={(e) => setGroupBy(e.target.value as "day" | "month")}
             >
@@ -200,8 +204,8 @@ export default function AdminReportsPage() {
               <option value="month">Theo tháng</option>
             </select>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </AdminFilterBar>
 
       {isLoading ? (
         <div className="space-y-4">
@@ -219,62 +223,45 @@ export default function AdminReportsPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Card className="rounded-2xl">
-              <CardContent className="p-5">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  Tổng doanh thu
-                </p>
-                <p className="mt-2 text-2xl font-bold tabular-nums text-primary-hover">
-                  {formatVnd(data.totalRevenue)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {data.totalOrders} đơn hoàn tất ({data.onlineOrders} Online /{" "}
-                  {data.posOrders} POS)
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="rounded-2xl">
-              <CardContent className="p-5">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  Tổng giá vốn (COGS)
-                </p>
-                <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-                  {formatVnd(data.totalCost ?? 0)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Theo giá vốn bình quân tại thời điểm bán
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="rounded-2xl">
-              <CardContent className="p-5">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  Lợi nhuận gộp
-                </p>
-                <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-700">
-                  {formatVnd(data.grossProfit ?? 0)}
-                </p>
-                <p className="mt-1 text-xs text-emerald-700">
+            <AdminKpiCard
+              label="Tổng doanh thu"
+              tone="teal"
+              icon={CircleDollarSign}
+              value={formatVnd(data.totalRevenue)}
+              helper={`${data.totalOrders} đơn hoàn tất (${data.onlineOrders} Online / ${data.posOrders} POS)`}
+            />
+            <AdminKpiCard
+              label="Tổng giá vốn (COGS)"
+              tone="sky"
+              icon={Wallet}
+              value={formatVnd(data.totalCost ?? 0)}
+              helper="Theo giá vốn bình quân tại thời điểm bán"
+            />
+            <AdminKpiCard
+              label="Lợi nhuận gộp"
+              tone="emerald"
+              icon={TrendingUp}
+              value={formatVnd(data.grossProfit ?? 0)}
+              helper={
+                <span className="font-medium text-emerald-700">
                   Biên lợi nhuận:{" "}
                   {data.profitMarginPercent != null
                     ? `${data.profitMarginPercent.toFixed(1)}%`
                     : "0%"}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="rounded-2xl">
-              <CardContent className="p-5">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  Giá trị đơn trung bình
-                </p>
-                <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-                  {formatVnd(data.averageOrderValue)}
-                </p>
-                <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                </span>
+              }
+            />
+            <AdminKpiCard
+              label="Giá trị đơn trung bình"
+              tone="orange"
+              icon={Package}
+              value={formatVnd(data.averageOrderValue)}
+              helper={
+                <span className="inline-flex items-center gap-1">
                   <Download className="h-3 w-3" /> Sẵn sàng xuất Excel / PDF
-                </p>
-              </CardContent>
-            </Card>
+                </span>
+              }
+            />
           </div>
 
           <Card className="rounded-2xl">

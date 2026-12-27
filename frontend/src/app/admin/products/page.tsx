@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
+  Package,
   Pencil,
   Plus,
   Search,
@@ -16,6 +17,12 @@ import { toast } from "sonner";
 import { apiClient, ApiError, buildQueryString } from "@/lib/api-client";
 import { formatVnd } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  AdminEmptyState,
+  AdminFilterBar,
+  AdminPageHeader,
+  AdminTableSkeleton,
+} from "@/components/admin/AdminPrimitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +37,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -300,28 +306,30 @@ export default function AdminProductsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Quản lý sản phẩm
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {canEdit
-              ? "Quản lý danh mục SKU, giá bán, giá khuyến mãi, giá vốn và hình ảnh."
-              : "Chế độ tra cứu nhanh sản phẩm & tồn kho dành cho Thu ngân."}
-          </p>
-        </div>
-        {canEdit && (
-          <Button type="button" className="rounded-xl" onClick={openCreateDialog}>
-            <Plus className="h-4 w-4" />
-            Thêm sản phẩm
-          </Button>
-        )}
-      </div>
+      <AdminPageHeader
+        title="Quản lý sản phẩm"
+        description={
+          canEdit
+            ? "Quản lý danh mục SKU, giá bán, giá khuyến mãi, giá vốn và hình ảnh."
+            : "Chế độ tra cứu nhanh sản phẩm & tồn kho dành cho Thu ngân."
+        }
+        actions={
+          canEdit ? (
+            <Button
+              type="button"
+              className="rounded-xl"
+              onClick={openCreateDialog}
+            >
+              <Plus className="h-4 w-4" />
+              Thêm sản phẩm
+            </Button>
+          ) : undefined
+        }
+      />
 
       {/* Filter Bar */}
-      <Card className="rounded-2xl">
-        <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
+      <AdminFilterBar>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="relative sm:col-span-2">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
@@ -333,7 +341,7 @@ export default function AdminProductsPage() {
           </div>
           <select
             aria-label="Lọc loại sản phẩm"
-            className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
+            className="h-10 rounded-xl border border-input bg-white px-3 text-sm"
             value={categoryFilter}
             onChange={(e) => {
               setCategoryFilter(e.target.value);
@@ -347,21 +355,21 @@ export default function AdminProductsPage() {
               </option>
             ))}
           </select>
-        </CardContent>
-      </Card>
+        </div>
+      </AdminFilterBar>
 
       {/* Table */}
-      <Card className="rounded-2xl">
+      <Card className="overflow-hidden rounded-2xl">
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="space-y-3 p-6">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-14 w-full rounded-xl" />
-              ))}
-            </div>
+            <AdminTableSkeleton rows={6} cols={canEdit ? 7 : 5} />
           ) : products.length === 0 ? (
-            <div className="py-14 text-center text-sm text-muted-foreground">
-              Không tìm thấy sản phẩm nào.
+            <div className="p-6">
+              <AdminEmptyState
+                icon={Package}
+                title="Không tìm thấy sản phẩm nào"
+                description="Thử thay đổi từ khóa hoặc chọn loại sản phẩm khác."
+              />
             </div>
           ) : (
             <div className="overflow-x-auto">

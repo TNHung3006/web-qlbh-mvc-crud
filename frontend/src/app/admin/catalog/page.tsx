@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { AdminPageHeader } from "@/components/admin/AdminPrimitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -202,14 +203,10 @@ export default function AdminCatalogPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Danh mục & Nhà cung cấp
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Gom gọn 5 danh mục nền (Nhóm SP, Loại SP, Hãng SX, Đơn vị tính, Nhà cung cấp) vào một trang duy nhất.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Danh mục & Nhà cung cấp"
+        description="Gom gọn 5 danh mục nền (Nhóm SP, Loại SP, Hãng SX, Đơn vị tính, Nhà cung cấp) vào một trang duy nhất."
+      />
 
       <Tabs defaultValue="groups" className="space-y-4">
         <TabsList className="flex flex-wrap">

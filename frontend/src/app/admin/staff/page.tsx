@@ -9,9 +9,16 @@ import {
   Search,
   ShieldAlert,
   Trash2,
+  UserCog,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, ApiError, buildQueryString } from "@/lib/api-client";
+import {
+  AdminEmptyState,
+  AdminFilterBar,
+  AdminPageHeader,
+  AdminTableSkeleton,
+} from "@/components/admin/AdminPrimitives";
 import { formatDateTime, getUserRoleLabel } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth-store";
 import { Button } from "@/components/ui/button";
@@ -27,7 +34,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -187,23 +193,19 @@ export default function AdminStaffPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Quản lý nhân viên & Phân quyền
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Cấp tài khoản, đổi vai trò (Quản trị viên / Thu ngân / Thủ kho) hoặc khóa phiên đăng nhập tức thì.
-          </p>
-        </div>
-        <Button type="button" className="rounded-xl" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          Thêm nhân viên
-        </Button>
-      </div>
+      <AdminPageHeader
+        title="Quản lý nhân viên & Phân quyền"
+        description="Cấp tài khoản, đổi vai trò (Quản trị viên / Thu ngân / Thủ kho) hoặc khóa phiên đăng nhập tức thì."
+        actions={
+          <Button type="button" className="rounded-xl" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Thêm nhân viên
+          </Button>
+        }
+      />
 
-      <Card className="rounded-2xl">
-        <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
+      <AdminFilterBar>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="relative sm:col-span-2">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
@@ -215,7 +217,7 @@ export default function AdminStaffPage() {
           </div>
           <select
             aria-label="Lọc vai trò"
-            className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
+            className="h-10 rounded-xl border border-input bg-white px-3 text-sm"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
           >
@@ -224,20 +226,20 @@ export default function AdminStaffPage() {
             <option value="Cashier">Thu ngân</option>
             <option value="Warehouse">Thủ kho</option>
           </select>
-        </CardContent>
-      </Card>
+        </div>
+      </AdminFilterBar>
 
-      <Card className="rounded-2xl">
+      <Card className="overflow-hidden rounded-2xl">
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="space-y-3 p-6">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-xl" />
-              ))}
-            </div>
+            <AdminTableSkeleton rows={5} cols={6} />
           ) : staffList.length === 0 ? (
-            <div className="py-14 text-center text-sm text-muted-foreground">
-              Không tìm thấy nhân viên nào.
+            <div className="p-6">
+              <AdminEmptyState
+                icon={UserCog}
+                title="Không tìm thấy nhân viên nào"
+                description="Thử thay đổi từ khóa hoặc vai trò đang lọc."
+              />
             </div>
           ) : (
             <div className="overflow-x-auto">

@@ -8,10 +8,17 @@ import {
   Plus,
   Power,
   Search,
+  TicketPercent,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, ApiError, buildQueryString } from "@/lib/api-client";
+import {
+  AdminEmptyState,
+  AdminFilterBar,
+  AdminPageHeader,
+  AdminTableSkeleton,
+} from "@/components/admin/AdminPrimitives";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +33,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -205,46 +211,40 @@ export default function AdminVouchersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Quản lý Khuyến mãi (Voucher)
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Tạo mã giảm giá theo phần trăm hoặc số tiền cố định và theo dõi lượt sử dụng thực tế.
-          </p>
+      <AdminPageHeader
+        title="Quản lý Khuyến mãi (Voucher)"
+        description="Tạo mã giảm giá theo phần trăm hoặc số tiền cố định và theo dõi lượt sử dụng thực tế."
+        actions={
+          <Button type="button" className="rounded-xl" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Tạo mã giảm giá
+          </Button>
+        }
+      />
+
+      <AdminFilterBar>
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm mã hoặc tên chương trình..."
+            className="pl-9"
+          />
         </div>
-        <Button type="button" className="rounded-xl" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          Tạo mã giảm giá
-        </Button>
-      </div>
+      </AdminFilterBar>
 
-      <Card className="rounded-2xl">
-        <CardContent className="p-4">
-          <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm mã hoặc tên chương trình..."
-              className="pl-9"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-2xl">
+      <Card className="overflow-hidden rounded-2xl">
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="space-y-3 p-6">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-xl" />
-              ))}
-            </div>
+            <AdminTableSkeleton rows={5} cols={7} />
           ) : vouchers.length === 0 ? (
-            <div className="py-14 text-center text-sm text-muted-foreground">
-              Chưa có mã giảm giá nào.
+            <div className="p-6">
+              <AdminEmptyState
+                icon={TicketPercent}
+                title="Chưa có mã giảm giá nào"
+                description="Tạo mã khuyến mãi đầu tiên để thu hút khách đặt hàng."
+              />
             </div>
           ) : (
             <div className="overflow-x-auto">
