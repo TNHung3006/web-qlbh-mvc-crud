@@ -28,6 +28,7 @@ import {
   getPaymentStatusBadge,
 } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth-store";
+import { PageTransition } from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -271,9 +272,20 @@ function OrderDetailContent() {
     (order.orderStatus === "Pending" || order.orderStatus === "Confirmed") &&
     !(countdown?.isExpired ?? false);
 
+  const timelineSteps = [
+    { key: "Pending", label: "Chờ xác nhận" },
+    { key: "Confirmed", label: "Đã xác nhận" },
+    { key: "Packing", label: "Đang đóng gói" },
+    { key: "Shipping", label: "Đang giao hàng" },
+    { key: "Completed", label: "Hoàn tất" },
+  ] as const;
+  const activeStepIndex = timelineSteps.findIndex(
+    (s) => s.key === order.orderStatus
+  );
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <PageTransition className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="fresh-mesh-bg mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
         <div>
           <Link
             href="/orders"
@@ -335,6 +347,63 @@ function OrderDetailContent() {
           )}
         </div>
       </div>
+
+      {/* Order progress timeline */}
+      {order.orderStatus === "Cancelled" ? (
+        <div className="mb-6 flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3.5 text-sm font-medium text-rose-800">
+          <XCircle className="h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+          Đơn hàng này đã bị hủy. Tồn kho đã được hoàn lại tự động.
+        </div>
+      ) : (
+        <Card className="mb-6 rounded-2xl border-slate-200/80 bg-white p-4 sm:p-5">
+          <ol
+            aria-label="Tiến trình đơn hàng"
+            className="grid grid-cols-5 gap-2"
+          >
+            {timelineSteps.map((step, idx) => {
+              const reached = activeStepIndex >= idx;
+              const isCurrent = activeStepIndex === idx;
+              return (
+                <li
+                  key={step.key}
+                  className="relative flex flex-col items-center text-center"
+                >
+                  {idx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute right-1/2 top-3.5 -z-0 h-0.5 w-full ${
+                        reached ? "bg-primary" : "bg-slate-200"
+                      }`}
+                    />
+                  )}
+                  <span
+                    className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-all ${
+                      isCurrent
+                        ? "bg-primary text-white ring-4 ring-teal-100"
+                        : reached
+                        ? "bg-emerald-500 text-white"
+                        : "border border-slate-200 bg-white text-slate-400"
+                    }`}
+                  >
+                    {reached && !isCurrent ? "✓" : idx + 1}
+                  </span>
+                  <span
+                    className={`mt-2 text-[11px] leading-tight sm:text-xs ${
+                      isCurrent
+                        ? "font-bold text-slate-900"
+                        : reached
+                        ? "font-semibold text-emerald-700"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {step.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      )}
 
       {/* VNPay callback feedback banner */}
       {paymentCallbackStatus === "success" && (
@@ -675,7 +744,7 @@ function OrderDetailContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageTransition>
   );
 }
 

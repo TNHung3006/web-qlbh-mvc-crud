@@ -17,6 +17,7 @@ import {
 } from "@/lib/checkout-schema";
 import { getUserRoleLabel } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth-store";
+import { PageTransition } from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -151,15 +152,20 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Hồ sơ tài khoản
-          </h1>
-          <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-            <span>@{user.username}</span>
-            <Badge variant="secondary">{getUserRoleLabel(user.role)}</Badge>
+    <PageTransition className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="fresh-mesh-bg mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-teal-700 text-lg font-bold text-white shadow-md shadow-teal-600/20">
+            {user.fullName.charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              {user.fullName}
+            </h1>
+            <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+              <span>@{user.username}</span>
+              <Badge variant="default">{getUserRoleLabel(user.role)}</Badge>
+            </div>
           </div>
         </div>
         {user.role === "Customer" && (
@@ -375,6 +381,6 @@ export default function ProfilePage() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </PageTransition>
   );
 }

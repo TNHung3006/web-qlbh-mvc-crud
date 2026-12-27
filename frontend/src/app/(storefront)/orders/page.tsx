@@ -20,6 +20,7 @@ import {
   getPaymentStatusBadge,
 } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth-store";
+import { PageTransition } from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -93,8 +94,8 @@ export default function MyOrdersPage() {
   const totalPages = data?.totalPages ?? 1;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <PageTransition className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="fresh-mesh-bg mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Đơn hàng của tôi
@@ -235,6 +236,6 @@ export default function MyOrdersPage() {
           )}
         </div>
       )}
-    </div>
+    </PageTransition>
   );
 }

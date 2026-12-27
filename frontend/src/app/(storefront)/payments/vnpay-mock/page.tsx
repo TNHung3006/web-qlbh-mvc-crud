@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { formatVnd } from "@/lib/format";
+import { PageTransition } from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -89,8 +90,8 @@ function VnpayMockContent() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-14rem)] max-w-lg flex-col justify-center px-4 py-12">
-      <Card className="overflow-hidden rounded-3xl border-slate-200 shadow-xl shadow-slate-900/5">
+    <PageTransition className="mx-auto flex min-h-[calc(100vh-14rem)] max-w-lg flex-col justify-center px-4 py-12">
+      <Card className="overflow-hidden rounded-[2rem] border-slate-200/80 shadow-xl shadow-teal-950/10">
         <div className="bg-gradient-to-r from-[#005BAA] to-[#0D9488] px-6 py-5 text-white">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -195,7 +196,7 @@ function VnpayMockContent() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </PageTransition>
   );
 }
 

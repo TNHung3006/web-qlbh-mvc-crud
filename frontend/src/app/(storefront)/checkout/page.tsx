@@ -29,6 +29,7 @@ import { formatVnd } from "@/lib/format";
 import { calcShippingProgress } from "@/components/storefront/CartDrawer";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCartStore } from "@/stores/cart-store";
+import { PageTransition } from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -338,19 +339,47 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <div>
-          <Link
-            href="/products"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary"
+    <PageTransition className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="fresh-mesh-bg mb-6 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <Link
+              href="/products"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Tiếp tục mua sắm
+            </Link>
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              Thanh toán đơn hàng
+            </h1>
+          </div>
+
+          <ol
+            aria-label="Các bước thanh toán"
+            className="flex items-center gap-2 text-xs font-semibold sm:gap-3"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Tiếp tục mua sắm
-          </Link>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Thanh toán đơn hàng
-          </h1>
+            <li className="flex items-center gap-1.5 text-emerald-700">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                1
+              </span>
+              <span className="hidden sm:inline">Giỏ hàng</span>
+            </li>
+            <li className="h-px w-5 bg-teal-300 sm:w-8" aria-hidden="true" />
+            <li className="flex items-center gap-1.5 text-primary-hover">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white shadow-xs">
+                2
+              </span>
+              <span>Giao hàng &amp; Thanh toán</span>
+            </li>
+            <li className="h-px w-5 bg-slate-200 sm:w-8" aria-hidden="true" />
+            <li className="flex items-center gap-1.5 text-slate-400">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                3
+              </span>
+              <span className="hidden sm:inline">Hoàn tất</span>
+            </li>
+          </ol>
         </div>
       </div>
 
@@ -713,6 +742,6 @@ export default function CheckoutPage() {
           </Card>
         </div>
       </form>
-    </div>
+    </PageTransition>
   );
 }
