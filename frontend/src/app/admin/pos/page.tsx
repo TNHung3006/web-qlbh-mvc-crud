@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { motion } from "motion/react";
 import {
   Banknote,
   CheckCircle2,
@@ -194,9 +195,9 @@ export default function AdminPosPage() {
   return (
     <div className="space-y-4">
       {/* Top header + draft invoice tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-xs">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+          <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
             Bán hàng tại quầy (POS)
           </h1>
           <p className="text-xs text-muted-foreground">
@@ -210,16 +211,16 @@ export default function AdminPosPage() {
             return (
               <div
                 key={tab.id}
-                className={`flex items-center rounded-xl border text-xs font-semibold transition-colors ${
+                className={`flex items-center rounded-xl border text-xs font-semibold transition-all ${
                   isActive
-                    ? "border-primary bg-primary text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-primary bg-primary text-white shadow-sm shadow-teal-600/20"
+                    : "border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-white"
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => switchTab(tab.id)}
-                  className="px-3 py-1.5"
+                  className="px-3 py-1.5 cursor-pointer"
                 >
                   {tab.label}
                   {tab.items.length > 0 && ` (${tab.items.length})`}
@@ -342,20 +343,26 @@ export default function AdminPosPage() {
                         1
                       );
                     }}
-                    className={`group relative flex flex-col rounded-2xl border bg-white p-2.5 text-left transition-all ${
+                    className={`group relative flex flex-col rounded-2xl border bg-white p-2.5 text-left transition-all duration-150 ${
                       outOfStock
                         ? "cursor-not-allowed border-slate-200 opacity-55"
                         : inCart
-                          ? "border-primary ring-1 ring-primary/40 hover:shadow-md"
-                          : "border-slate-200 hover:border-primary/50 hover:shadow-md"
+                          ? "cursor-pointer border-primary bg-teal-50/25 ring-2 ring-primary/25 shadow-sm active:scale-[0.97]"
+                          : "cursor-pointer border-slate-200/90 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md active:scale-[0.97]"
                     }`}
                   >
                     {inCart && (
-                      <span className="absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white shadow">
+                      <motion.span
+                        key={inCart.quantity}
+                        initial={{ scale: 0.7 }}
+                        animate={{ scale: 1 }}
+                        transition={{ type: "spring", stiffness: 520, damping: 24 }}
+                        className="absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-gradient-to-r from-teal-600 to-primary px-1.5 text-[11px] font-bold text-white shadow-sm tabular-nums"
+                      >
                         {inCart.quantity}
-                      </span>
+                      </motion.span>
                     )}
-                    <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-50 p-2">
+                    <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-gradient-to-b from-slate-50 to-teal-50/35 p-2">
                       <img
                         src={product.imageUrl || "/uploads/products/banner.jpg"}
                         alt={product.name}
@@ -388,7 +395,7 @@ export default function AdminPosPage() {
 
         {/* Right: POS Cart & Payment Panel */}
         <div className="lg:col-span-5 xl:col-span-4">
-          <div className="sticky top-6 flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="sticky top-20 flex flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-md shadow-slate-900/[0.04]">
             {/* Customer selector */}
             <div className="mb-3 flex items-center gap-2">
               <UserRound className="h-4 w-4 shrink-0 text-primary" />
@@ -651,7 +658,7 @@ export default function AdminPosPage() {
             <Button
               type="button"
               size="lg"
-              className="mt-3 w-full rounded-xl font-semibold"
+              className="btn-shimmer mt-3 w-full rounded-xl font-bold"
               disabled={submitting || activeTab.items.length === 0}
               onClick={handleCheckout}
             >

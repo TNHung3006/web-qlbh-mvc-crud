@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "motion/react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,8 +21,18 @@ import {
   getOrderStatusBadge,
   getPaymentStatusBadge,
 } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { RevenueChart } from "@/components/admin/RevenueChart";
+import {
+  AdminKpiCard,
+  AdminPageHeader,
+} from "@/components/admin/AdminPrimitives";
+import {
+  AnimatedNumber,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -108,48 +119,56 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header + range filter */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Tổng quan kinh doanh
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Số liệu ghi nhận từ các đơn hàng đã hoàn tất (Online & POS).
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-            {(
-              [
-                { id: "7d", label: "7 ngày" },
-                { id: "30d", label: "30 ngày" },
-                { id: "12m", label: "12 tháng" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setPreset(opt.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  preset === opt.id
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          <Button asChild size="sm" className="rounded-xl">
-            <Link href="/admin/pos">
-              <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-              Mở POS
-            </Link>
-          </Button>
-        </div>
-      </div>
+      {/* Header + animated range pill */}
+      <AdminPageHeader
+        title="Tổng quan kinh doanh"
+        description="Số liệu ghi nhận từ các đơn hàng đã hoàn tất (Online & POS)."
+        actions={
+          <>
+            <div className="inline-flex rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs">
+              {(
+                [
+                  { id: "7d", label: "7 ngày" },
+                  { id: "30d", label: "30 ngày" },
+                  { id: "12m", label: "12 tháng" },
+                ] as const
+              ).map((opt) => {
+                const active = preset === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPreset(opt.id)}
+                    className={cn(
+                      "relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                      active ? "text-white" : "text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="dashboard-range-pill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 440,
+                          damping: 32,
+                        }}
+                        className="absolute inset-0 rounded-lg bg-primary shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <Button asChild size="sm" className="rounded-xl">
+              <Link href="/admin/pos">
+                <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+                Mở POS
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
       {isLoading ? (
         <div className="space-y-6">
@@ -167,111 +186,86 @@ export default function AdminDashboardPage() {
       ) : (
         <>
           {/* KPI Cards */}
-          <div
-            className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${
+          <StaggerGrid
+            className={cn(
+              "grid grid-cols-1 gap-4 sm:grid-cols-2",
               showProfit ? "xl:grid-cols-5" : "xl:grid-cols-4"
-            }`}
+            )}
           >
-            <Card className="rounded-2xl">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Doanh thu
-                  </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-primary">
-                    <CircleDollarSign className="h-5 w-5" />
-                  </div>
-                </div>
-                <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
-                  {formatVnd(data.totalRevenue)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  TB {formatVnd(data.averageOrderValue)} / đơn
-                </p>
-              </CardContent>
-            </Card>
+            <StaggerItem>
+              <AdminKpiCard
+                label="Doanh thu"
+                tone="teal"
+                icon={CircleDollarSign}
+                value={
+                  <AnimatedNumber
+                    value={data.totalRevenue}
+                    formatter={(n) => formatVnd(Math.round(n))}
+                  />
+                }
+                helper={`TB ${formatVnd(data.averageOrderValue)} / đơn`}
+              />
+            </StaggerItem>
 
             {showProfit && (
-              <Card className="rounded-2xl">
-                <CardContent className="p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Lợi nhuận gộp
+              <StaggerItem>
+                <AdminKpiCard
+                  label="Lợi nhuận gộp"
+                  tone="orange"
+                  icon={TrendingUp}
+                  value={
+                    <AnimatedNumber
+                      value={data.grossProfit ?? 0}
+                      formatter={(n) => formatVnd(Math.round(n))}
+                    />
+                  }
+                  helper={
+                    <span className="font-medium text-emerald-700">
+                      Biên lợi nhuận:{" "}
+                      {data.profitMarginPercent != null
+                        ? `${data.profitMarginPercent.toFixed(1)}%`
+                        : "0%"}
                     </span>
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-accent">
-                      <TrendingUp className="h-5 w-5" />
-                    </div>
-                  </div>
-                  <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
-                    {formatVnd(data.grossProfit ?? 0)}
-                  </p>
-                  <p className="mt-1 text-xs text-emerald-700">
-                    Biên lợi nhuận:{" "}
-                    {data.profitMarginPercent != null
-                      ? `${data.profitMarginPercent.toFixed(1)}%`
-                      : "0%"}
-                  </p>
-                </CardContent>
-              </Card>
+                  }
+                />
+              </StaggerItem>
             )}
 
-            <Card className="rounded-2xl">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Đơn hoàn tất
-                  </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                    <ReceiptText className="h-5 w-5" />
-                  </div>
-                </div>
-                <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
-                  {data.totalOrders}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Online: {data.onlineOrders} • POS: {data.posOrders}
-                </p>
-              </CardContent>
-            </Card>
+            <StaggerItem>
+              <AdminKpiCard
+                label="Đơn hoàn tất"
+                tone="sky"
+                icon={ReceiptText}
+                value={<AnimatedNumber value={data.totalOrders} />}
+                helper={`Online: ${data.onlineOrders} • POS: ${data.posOrders}`}
+              />
+            </StaggerItem>
 
-            <Card className="rounded-2xl">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Giá trị đơn TB
-                  </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                    <Package className="h-5 w-5" />
-                  </div>
-                </div>
-                <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
-                  {formatVnd(data.averageOrderValue)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Tính trên đơn đã hoàn tất
-                </p>
-              </CardContent>
-            </Card>
+            <StaggerItem>
+              <AdminKpiCard
+                label="Giá trị đơn TB"
+                tone="emerald"
+                icon={Package}
+                value={
+                  <AnimatedNumber
+                    value={data.averageOrderValue}
+                    formatter={(n) => formatVnd(Math.round(n))}
+                  />
+                }
+                helper="Tính trên đơn đã hoàn tất"
+              />
+            </StaggerItem>
 
-            <Card className="rounded-2xl">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Sắp hết hàng
-                  </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                    <AlertTriangle className="h-5 w-5" />
-                  </div>
-                </div>
-                <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
-                  {data.lowStockCount}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  SKU ở dưới ngưỡng cảnh báo
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+            <StaggerItem>
+              <AdminKpiCard
+                label="Sắp hết hàng"
+                tone={data.lowStockCount > 0 ? "amber" : "emerald"}
+                icon={AlertTriangle}
+                value={<AnimatedNumber value={data.lowStockCount} />}
+                helper="SKU ở dưới ngưỡng cảnh báo"
+              />
+            </StaggerItem>
+          </StaggerGrid>
 
           {/* Chart + Top Products */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
@@ -281,7 +275,8 @@ export default function AdminDashboardPage() {
                   Biểu đồ Doanh thu {showProfit ? "& Lợi nhuận" : ""}
                 </CardTitle>
                 <CardDescription>
-                  Thống kê theo {preset === "12m" ? "tháng" : "ngày"} của đơn hàng hoàn tất.
+                  Thống kê theo {preset === "12m" ? "tháng" : "ngày"} của đơn
+                  hàng hoàn tất.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -296,7 +291,7 @@ export default function AdminDashboardPage() {
                   Xếp hạng theo sản lượng bán trong kỳ
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-2.5">
                 {data.topProducts.length === 0 ? (
                   <p className="py-8 text-center text-sm text-muted-foreground">
                     Chưa có sản phẩm bán ra trong kỳ.
@@ -305,17 +300,28 @@ export default function AdminDashboardPage() {
                   data.topProducts.slice(0, 6).map((item, idx) => (
                     <div
                       key={item.productId}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 transition-colors hover:border-teal-200/70 hover:bg-teal-50/35"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                        <span
+                          className={cn(
+                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums",
+                            idx === 0
+                              ? "bg-amber-100 text-amber-800"
+                              : idx === 1
+                              ? "bg-slate-200 text-slate-700"
+                              : idx === 2
+                              ? "bg-orange-100 text-orange-800"
+                              : "bg-teal-50 text-teal-700"
+                          )}
+                        >
                           {idx + 1}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-slate-900">
                             {item.productName}
                           </p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-muted-foreground tabular-nums">
                             Đã bán {item.quantitySold} {item.unitName}
                           </p>
                         </div>
@@ -335,10 +341,10 @@ export default function AdminDashboardPage() {
             <Card className="rounded-2xl xl:col-span-5">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg">Cảnh báo tồn kho thấp</CardTitle>
-                  <CardDescription>
-                    Sản phẩm cần nhập thêm sớm
-                  </CardDescription>
+                  <CardTitle className="text-lg">
+                    Cảnh báo tồn kho thấp
+                  </CardTitle>
+                  <CardDescription>Sản phẩm cần nhập thêm sớm</CardDescription>
                 </div>
                 {user?.role === "Admin" && (
                   <Button asChild variant="ghost" size="sm">
@@ -354,41 +360,56 @@ export default function AdminDashboardPage() {
                     Tất cả sản phẩm đều còn tồn kho an toàn.
                   </p>
                 ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Sản phẩm</TableHead>
-                        <TableHead className="text-right">Tồn</TableHead>
-                        <TableHead className="text-right">Ngưỡng</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {data.lowStockProducts.slice(0, 8).map((p) => (
-                        <TableRow key={p.productId}>
-                          <TableCell>
-                            <p className="font-medium text-slate-900">
-                              {p.name}
-                            </p>
-                            <p className="font-mono text-xs text-muted-foreground">
-                              {p.sku}
-                            </p>
-                          </TableCell>
-                          <TableCell className="text-right">
+                  <div className="space-y-3">
+                    {data.lowStockProducts.slice(0, 8).map((p) => {
+                      const threshold = Math.max(1, p.lowStockThreshold);
+                      const ratio = Math.min(
+                        100,
+                        Math.round((Math.max(0, p.stockQuantity) / threshold) * 100)
+                      );
+                      const barTone =
+                        p.stockQuantity <= 0
+                          ? "bg-rose-500"
+                          : ratio <= 45
+                          ? "bg-orange-500"
+                          : "bg-amber-400";
+
+                      return (
+                        <div
+                          key={p.productId}
+                          className="rounded-xl border border-slate-100 bg-slate-50/60 p-3"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-slate-900">
+                                {p.name}
+                              </p>
+                              <p className="font-mono text-[11px] text-muted-foreground">
+                                {p.sku} · Ngưỡng {p.lowStockThreshold}
+                              </p>
+                            </div>
                             <Badge
                               variant={
                                 p.stockQuantity <= 0 ? "destructive" : "warning"
                               }
+                              className="shrink-0 tabular-nums"
                             >
                               {p.stockQuantity} {p.unitName}
                             </Badge>
-                          </TableCell>
-                          <TableCell className="text-right text-xs text-muted-foreground">
-                            {p.lowStockThreshold}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                          </div>
+                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all duration-300",
+                                barTone
+                              )}
+                              style={{ width: `${Math.max(4, ratio)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </CardContent>
             </Card>
@@ -398,7 +419,7 @@ export default function AdminDashboardPage() {
                 <div>
                   <CardTitle className="text-lg">Đơn hàng gần đây</CardTitle>
                   <CardDescription>
-                    Các đơn mới phát sinh trên cả kênh Online & POS
+                    Các đơn mới phát sinh trên cả kênh Online &amp; POS
                   </CardDescription>
                 </div>
                 <Button asChild variant="ghost" size="sm">
@@ -407,9 +428,9 @@ export default function AdminDashboardPage() {
                   </Link>
                 </Button>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-0">
                 {data.recentOrders.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted-foreground">
+                  <p className="py-8 text-center text-sm text-muted-foreground">
                     Chưa có đơn hàng nào.
                   </p>
                 ) : (
@@ -425,7 +446,9 @@ export default function AdminDashboardPage() {
                     <TableBody>
                       {data.recentOrders.slice(0, 8).map((order) => {
                         const oBadge = getOrderStatusBadge(order.orderStatus);
-                        const pBadge = getPaymentStatusBadge(order.paymentStatus);
+                        const pBadge = getPaymentStatusBadge(
+                          order.paymentStatus
+                        );
                         return (
                           <TableRow key={order.id}>
                             <TableCell>
@@ -433,7 +456,8 @@ export default function AdminDashboardPage() {
                                 {order.orderCode}
                               </p>
                               <p className="text-[11px] text-muted-foreground">
-                                {formatDateTime(order.createdAt)} • {order.channel}
+                                {formatDateTime(order.createdAt)} •{" "}
+                                {order.channel}
                               </p>
                             </TableCell>
                             <TableCell className="text-sm font-medium">
